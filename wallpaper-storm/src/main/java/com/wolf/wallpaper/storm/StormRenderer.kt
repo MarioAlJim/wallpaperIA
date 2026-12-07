@@ -3,6 +3,7 @@ package com.wolf.wallpaper.storm
 import android.content.Context
 import android.opengl.GLES30
 import android.opengl.Matrix
+import com.wolf.wallpaper.core.ConfigManager
 import com.wolf.wallpaper.core.GLRenderer
 import com.wolf.wallpaper.core.GLRenderUtils
 import com.wolf.wallpaper.storm.StormCloud
@@ -409,6 +410,15 @@ class StormRenderer(
     override fun onOffsetsChanged(xOffset: Float, yOffset: Float) {
         val clampedX = xOffset.coerceIn(0f, 1f)
         targetSwipeOffset = (clampedX - 0.5f) * 2.0f
+    }
+
+    /** System battery saver state, set by the host (any thread). While on, frames drop to
+     * [ConfigManager.POWER_SAVE_FPS]. */
+    @Volatile var powerSaveMode: Boolean = false
+
+    override fun targetFrameIntervalNanos(): Long {
+        val fps = ConfigManager.effectiveFps(sceneManager.configProvider.getTargetFps(), powerSaveMode)
+        return 1_000_000_000L / fps
     }
 
     override fun onSensorValuesChanged(tiltX: Float, tiltY: Float) {

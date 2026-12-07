@@ -7,6 +7,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.PowerManager
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -109,6 +110,8 @@ class LivePreviewController(
         renderThread = GLRenderThread(holder, renderer).apply {
             setVisible(shouldRender())
             setDisplayRefreshRate(FramePacing.currentRefreshRateHz(appContext))
+            renderer.powerSaveMode =
+                appContext.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
             if (frame.width() > 0 && frame.height() > 0) {
                 onSurfaceChanged(frame.width(), frame.height())
             }

@@ -1,6 +1,9 @@
 package com.wolf.wallpaper
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -13,8 +16,10 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.view.Display
 import android.view.Surface
+import androidx.core.content.ContextCompat
 import com.wolf.wallpaper.core.ConfigManager
 import com.wolf.wallpaper.core.FramePacing
 import com.wolf.wallpaper.core.GLRenderThread
@@ -46,7 +51,9 @@ class DynamicWallpaperService : WallpaperService() {
             super.onCreate(surfaceHolder)
             configManager = ConfigManager(applicationContext)
             val sceneManager = SceneManager(applicationContext, configManager)
-            currentRenderer = StormRenderer(applicationContext, sceneManager)
+            val stormRenderer = StormRenderer(applicationContext, sceneManager)
+            currentRenderer = stormRenderer
+            this.stormRenderer = stormRenderer
 
             setTouchEventsEnabled(true)
 
@@ -58,6 +65,27 @@ class DynamicWallpaperService : WallpaperService() {
 
             displayManager = applicationContext.getSystemService(DisplayManager::class.java)
             displayManager?.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+
+            powerManager = applicationContext.getSystemService(PowerManager::class.java)
+            stormRenderer.powerSaveMode = powerManager?.isPowerSaveMode == true
+            // System broadcasts still reach a NOT_EXPORTED receiver.
+            ContextCompat.registerReceiver(
+                applicationContext,
+                powerSaveReceiver,
+                IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        }
+
+        private var stormRenderer: StormRenderer? = null
+
+        // System battery saver: the renderer drops to ConfigManager.POWER_SAVE_FPS while it is on.
+        private var powerManager: PowerManager? = null
+        private val powerSaveReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                stormRenderer?.powerSaveMode = powerManager?.isPowerSaveMode == true
+                applyFramePacing()
+            }
         }
 
         // Adaptive-refresh displays (60/90/120 Hz, LTPO) change rate at runtime: keep the render
@@ -145,6 +173,11 @@ class DynamicWallpaperService : WallpaperService() {
                 .unregisterOnSharedPreferenceChangeListener(this)
             sensorManager?.unregisterListener(this)
             displayManager?.unregisterDisplayListener(displayListener)
+            try {
+                applicationContext.unregisterReceiver(powerSaveReceiver)
+            } catch (e: IllegalArgumentException) {
+                // Not registered (onCreate failed early).
+            }
             stopRenderThread()
             if (::configManager.isInitialized) {
                 configManager.release()
@@ -180,6 +213,8 @@ class DynamicWallpaperService : WallpaperService() {
         override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
             if (key == ConfigManager.KEY_SUNNY_GYRO_ENABLED) {
                 updateSensorListener()
+            } else if (key == ConfigManager.KEY_TARGET_FPS) {
+                applyFramePacing()
             }
         }
 

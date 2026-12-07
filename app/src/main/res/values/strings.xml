@@ -76,6 +76,17 @@
     <string name="summary_active_cycle">Ciclo Activo</string>
     <string name="summary_active_with_val">Activo (%1$s)</string>
     <string name="summary_background_format">"Fondo: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt;"</string>
+    <string name="storm_rendimiento">Rendimiento</string>
+    <string name="storm_frecuencia_de_actualizacion">Frecuencia de actualización</string>
+    <string name="storm_frecuencia_descripcion">Limita cuántos cuadros por segundo dibuja el fondo (máximo 60 FPS). 30 FPS consume menos batería. Con el ahorro de batería del sistema activo, el fondo baja automáticamente a 30 FPS.</string>
+    <string name="storm_ahorro_bateria_activo">Ahorro de batería activo: el fondo se limita a 30 FPS.</string>
+    <string name="summary_performance_format">"Frecuencia: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt;"</string>
+    <string name="summary_fps_value">%1$d FPS</string>
+    <string name="summary_fps_power_save">%1$d FPS (ahorro de batería)</string>
+    <string-array name="frame_rate_options">
+        <item>60 FPS · Fluido</item>
+        <item>30 FPS · Ahorro</item>
+    </string-array>
     <string name="summary_cloud_clear">Despejado</string>
     <string name="summary_cloud_cloudy">Nublado</string>
     <string name="summary_cloud_few">Pocas nubes</string>

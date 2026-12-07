@@ -53,6 +53,23 @@ class ConfigManager(context: Context) : ConfigProvider {
         const val KEY_SUNNY_GYRO_ENABLED = "sunny_gyro_enabled"
         const val DEFAULT_SUNNY_GYRO_ENABLED = true
 
+        // Frame rate: user choice capped at 60 FPS; system battery saver forces 30 FPS.
+        const val KEY_TARGET_FPS = "target_fps"
+        const val MAX_TARGET_FPS = 60
+        const val POWER_SAVE_FPS = 30
+        const val DEFAULT_TARGET_FPS = MAX_TARGET_FPS
+        /** Frame rates offered in settings, fastest first. */
+        val FPS_OPTIONS = intArrayOf(60, 30)
+
+        /** Snaps any stored value to the nearest offered option (never above [MAX_TARGET_FPS]). */
+        fun sanitizeFps(fps: Int): Int = FPS_OPTIONS.minByOrNull { kotlin.math.abs(it - fps) } ?: DEFAULT_TARGET_FPS
+
+        /** The rate actually drawn at: the user's choice, or [POWER_SAVE_FPS] while battery saver is on. */
+        fun effectiveFps(selectedFps: Int, powerSaveMode: Boolean): Int {
+            val selected = sanitizeFps(selectedFps)
+            return if (powerSaveMode) minOf(selected, POWER_SAVE_FPS) else selected
+        }
+
         const val DEFAULT_CLOUD_DENSITY = 50
         const val DEFAULT_RAIN_INTENSITY = 50
         const val DEFAULT_LIGHTNING_FREQUENCY = 30
@@ -172,6 +189,9 @@ class ConfigManager(context: Context) : ConfigProvider {
 
     override fun isSunnyGyroEnabled(): Boolean = storm.isSunnyGyroEnabled()
     fun setSunnyGyroEnabled(enabled: Boolean) = storm.setSunnyGyroEnabled(enabled)
+
+    override fun getTargetFps(): Int = storm.getTargetFps()
+    fun setTargetFps(fps: Int) = storm.setTargetFps(fps)
 
     override fun getActiveEffect(): Int = 0
 }

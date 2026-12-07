@@ -12,6 +12,30 @@ class ConfigStoresTest {
     // --- StormConfigStore ---
 
     @Test
+    fun storm_targetFps_defaultsTo60() {
+        assertEquals(60, StormConfigStore(prefs).getTargetFps())
+    }
+
+    @Test
+    fun storm_setTargetFps_cappedAt60AndSnapped() {
+        val store = StormConfigStore(prefs)
+        store.setTargetFps(120)
+        assertEquals(60, store.getTargetFps())
+        store.setTargetFps(30)
+        assertEquals(30, store.getTargetFps())
+        store.setTargetFps(40)
+        assertEquals(30, store.getTargetFps())
+    }
+
+    @Test
+    fun effectiveFps_powerSaveForces30() {
+        assertEquals(60, ConfigManager.effectiveFps(60, powerSaveMode = false))
+        assertEquals(30, ConfigManager.effectiveFps(60, powerSaveMode = true))
+        assertEquals(30, ConfigManager.effectiveFps(30, powerSaveMode = true))
+        assertEquals(60, ConfigManager.effectiveFps(144, powerSaveMode = false))
+    }
+
+    @Test
     fun storm_defaults_matchConfigManagerDefaults() {
         val store = StormConfigStore(prefs)
         assertEquals(ConfigManager.DEFAULT_CLOUD_DENSITY, store.getCloudDensity())

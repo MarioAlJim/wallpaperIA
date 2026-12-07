@@ -15,6 +15,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.Handler
 import android.os.Looper
 import android.text.Html
@@ -102,7 +103,8 @@ class StormSettingsFragment : Fragment() {
             SettingsAccordionHelper.AccordionSpec(R.id.headerCloudsWind, R.id.contentCloudsWind, R.id.dividerCloudsWind, R.id.arrowCloudsWind),
             SettingsAccordionHelper.AccordionSpec(R.id.headerRain, R.id.contentRain, R.id.dividerRain, R.id.arrowRain),
             SettingsAccordionHelper.AccordionSpec(R.id.headerLightning, R.id.contentLightning, R.id.dividerLightning, R.id.arrowLightning),
-            SettingsAccordionHelper.AccordionSpec(R.id.headerBackground, R.id.contentBackground, R.id.dividerBackground, R.id.arrowBackground)
+            SettingsAccordionHelper.AccordionSpec(R.id.headerBackground, R.id.contentBackground, R.id.dividerBackground, R.id.arrowBackground),
+            SettingsAccordionHelper.AccordionSpec(R.id.headerPerformance, R.id.contentPerformance, R.id.dividerPerformance, R.id.arrowPerformance)
         )
 
         // 2. Setup Nubes y Viento Controls
@@ -150,6 +152,17 @@ class StormSettingsFragment : Fragment() {
         view.findViewById<Button>(R.id.btnSelectCustomBg)?.setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
+
+        // Rendimiento: frame rate capped at 60 FPS; battery saver forces 30 FPS.
+        val frameRateOptions = resources.getStringArray(R.array.frame_rate_options)
+        val frameRateValues = ConfigManager.FPS_OPTIONS
+        val initialFrameRateIndex = frameRateValues.indexOf(configManager.getTargetFps()).coerceAtLeast(0)
+        setupDropdown(view, R.id.spinnerFrameRate, frameRateOptions, initialFrameRateIndex) { position ->
+            configManager.setTargetFps(frameRateValues[position])
+            updateSummaries(view)
+        }
+        view.findViewById<TextView>(R.id.tvPowerSaveNotice)?.visibility =
+            if (isPowerSaveMode()) View.VISIBLE else View.GONE
 
         updateCustomBackgroundViewsVisibility(view, configManager.getBackgroundIndex())
         refreshStormCardPreviews(view)
@@ -452,7 +465,8 @@ class StormSettingsFragment : Fragment() {
         val activeLightningColor = Color.parseColor(lightningColorHex(configManager.getLightningColorIndex()))
         val activeWindDir = configManager.getWindDirection()
 
-        val isTextOnly = containerId == R.id.spinnerLightningFrequency || containerId == R.id.spinnerCloudFlashFrequency
+        val isTextOnly = containerId == R.id.spinnerLightningFrequency || containerId == R.id.spinnerCloudFlashFrequency ||
+            containerId == R.id.spinnerFrameRate
 
         SettingsCardSelectorHelper.populate(
             context = requireContext(),
@@ -815,7 +829,23 @@ class StormSettingsFragment : Fragment() {
             getString(R.string.summary_background_format, accentColor, bgText),
             Html.FROM_HTML_MODE_LEGACY
         )
+
+        parent.findViewById<TextView>(R.id.summaryPerformance)?.let { summaryPerformance ->
+            val selectedFps = configManager.getTargetFps()
+            val fpsText = if (isPowerSaveMode() && selectedFps > ConfigManager.POWER_SAVE_FPS) {
+                getString(R.string.summary_fps_power_save, ConfigManager.POWER_SAVE_FPS)
+            } else {
+                getString(R.string.summary_fps_value, selectedFps)
+            }
+            summaryPerformance.text = Html.fromHtml(
+                getString(R.string.summary_performance_format, accentColor, fpsText),
+                Html.FROM_HTML_MODE_LEGACY
+            )
+        }
     }
+
+    private fun isPowerSaveMode(): Boolean =
+        requireContext().getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
 
     private fun setupColorPickerRows(view: View) {
         val rainColors = resources.getStringArray(R.array.rain_colors)

@@ -76,6 +76,17 @@
     <string name="summary_active_cycle">Active Cycle</string>
     <string name="summary_active_with_val">Active (%1$s)</string>
     <string name="summary_background_format">"Background: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt;"</string>
+    <string name="storm_rendimiento">Performance</string>
+    <string name="storm_frecuencia_de_actualizacion">Refresh rate</string>
+    <string name="storm_frecuencia_descripcion">Limits how many frames per second the wallpaper draws (up to 60 FPS). 30 FPS uses less battery. While the system battery saver is on, the wallpaper automatically drops to 30 FPS.</string>
+    <string name="storm_ahorro_bateria_activo">Battery saver on: the wallpaper is limited to 30 FPS.</string>
+    <string name="summary_performance_format">"Refresh rate: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt;"</string>
+    <string name="summary_fps_value">%1$d FPS</string>
+    <string name="summary_fps_power_save">%1$d FPS (battery saver)</string>
+    <string-array name="frame_rate_options">
+        <item>60 FPS · Smooth</item>
+        <item>30 FPS · Saver</item>
+    </string-array>
     <string name="summary_cloud_clear">Clear</string>
     <string name="summary_cloud_cloudy">Cloudy</string>
     <string name="summary_cloud_few">Few clouds</string>

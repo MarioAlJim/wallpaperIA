@@ -29,4 +29,5 @@ interface ConfigProvider {
     fun isSunnyGyroEnabled(): Boolean = true
     fun getActiveEffect(): Int = 0
     fun getCustomBgVersion(): Int = 0
+    fun getTargetFps(): Int = ConfigManager.DEFAULT_TARGET_FPS
 }

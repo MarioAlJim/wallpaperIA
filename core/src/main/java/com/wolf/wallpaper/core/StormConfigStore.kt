@@ -84,4 +84,7 @@ internal class StormConfigStore(prefs: SharedPreferences) : CachedPrefStore(pref
 
     fun isSunnyGyroEnabled(): Boolean = cachedBoolean(ConfigManager.KEY_SUNNY_GYRO_ENABLED, ConfigManager.DEFAULT_SUNNY_GYRO_ENABLED)
     fun setSunnyGyroEnabled(enabled: Boolean) { putBoolean(ConfigManager.KEY_SUNNY_GYRO_ENABLED, enabled) }
+
+    fun getTargetFps(): Int = ConfigManager.sanitizeFps(cachedInt(ConfigManager.KEY_TARGET_FPS, ConfigManager.DEFAULT_TARGET_FPS))
+    fun setTargetFps(fps: Int) { putInt(ConfigManager.KEY_TARGET_FPS, ConfigManager.sanitizeFps(fps)) }
 }
