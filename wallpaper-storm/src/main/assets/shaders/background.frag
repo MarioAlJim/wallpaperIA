@@ -96,7 +96,7 @@ vec4 GetDropletEffects(highp vec2 uv, highp float time, highp float aspect, floa
 
     // Determine the light direction for specular reflections and lens glow.
     // Default light is top-left (classic desktop shading)
-    highp vec2 activeLightDir = normalize(vec2(-0.5, 0.5));
+    highp vec2 activeLightDir = vec2(-0.70710678, 0.70710678);
     if (uFlashIntensity > 0.05) {
         // Shift light direction towards the lightning position during a flash
         highp vec2 lightVec = uLightningPos - vScreenPos;
@@ -297,14 +297,15 @@ void main() {
     // Base storm dimming (dark stormy night look)
     float normY = (vScreenPos.y + 1.0) * 0.5;
     float darkFactor = (uIsCloudMode > 0.5)
-        ? (0.28 * uBgBrightness)
+        ? (0.12 * uBgBrightness)
         : (mix(0.32, 0.10, normY) * uBgBrightness);
     // Harmonized atmospheric storm filter consistent with clouds
     vec3 stormAtmosphere = (uIsCloudMode > 0.5) ? vec3(0.90, 0.96, 1.16) : vec3(1.00, 1.00, 1.22);
     vec3 baseColor = baseTexColor * darkFactor * stormAtmosphere;
 
     // Add lightning illumination (up to +1.5 brightness with flash color)
-    vec3 flashLight = baseTexColor * uFlashColor * uFlashIntensity * 1.5;
+    float flashGain = (uIsCloudMode > 0.5) ? 0.75 : 1.5;
+    vec3 flashLight = baseTexColor * uFlashColor * uFlashIntensity * flashGain;
 
     vec3 finalColor = baseColor + flashLight;
 

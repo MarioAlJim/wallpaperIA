@@ -20,10 +20,6 @@ uniform float uHeightFactor;
 uniform highp float uTime;
 uniform highp float uAspectRatio;
 
-// Scaling uniforms for matching background coordinates (feed texture-coordinate math)
-uniform highp vec2 uBgScale;
-uniform highp vec2 uCloudScale;
-
 // Volumetric shadow rays uniform (feeds the noise-texture lookup in GetDarkGodRays)
 uniform highp vec2 uLightningPos;
 uniform float uBgBrightness;
@@ -83,9 +79,6 @@ float GetDarkGodRays(highp vec2 uv, highp vec2 lightPos, float flashIntensity, h
 void main() {
     highp vec2 ndc = vScreenPos.xy / vScreenPos.w;
 
-    // Convert screen coordinates to background coordinate space (Y flipped: 0.5 - Y)
-    highp vec2 bgTexCoord = vec2(ndc.x * uAspectRatio / uBgScale.x * 0.5 + 0.5, 0.5 - (ndc.y / uBgScale.y) * 0.5);
-
     highp vec2 distortedTexCoord = vTexCoord;
 
     // Depth of field: background clouds (low uHeightFactor) get progressively softer while
@@ -104,21 +97,24 @@ void main() {
         texColor = blurred * 0.16666667;
     }
 
+    // Undo Android's premultiplied alpha so GL_SRC_ALPHA blending doesn't darken semi-transparent edges twice
+    if (texColor.a > 0.001) {
+        texColor.rgb /= texColor.a;
+    }
+
     // Base cloud color tinted by uCloudColor
     vec3 baseColor = texColor.rgb * uCloudColor;
 
     // Vertical gradient (darker at bottom of cloud, lighter at top of cloud)
-    // vTexCoord.y (or distortedTexCoord.y) goes from 0.0 (top) to 1.0 (bottom) of the cloud quad.
-    // Low cloud (uHeightFactor = 0.0, furthest back/background) ranges from 0.85 (bottom) to 1.25 (top) -> dominating in white.
-    // High cloud (uHeightFactor = 1.0, nearest front/foreground) ranges from 0.15 (bottom) to 0.5 (top) -> very dark/shadowed.
-    float gradBottom = mix(0.85, 0.15, uHeightFactor);
-    float gradTop = mix(1.25, 0.5, uHeightFactor);
+    // Uniform storm range across all depth layers (0.0..1.0) for both landscape and clouds-only modes.
+    float gradBottom = mix(0.42, 0.32, uHeightFactor);
+    float gradTop = mix(0.66, 0.56, uHeightFactor);
     float verticalGrad = mix(gradBottom, gradTop, 1.0 - distortedTexCoord.y);
     baseColor *= verticalGrad;
 
-    // Screen-space vertical gradient: darker at the top of the screen, lighter at the bottom
+    // Subtle screen-space vertical gradient without over-brightening any region
     float normY = (ndc.y + 1.0) * 0.5;
-    float screenGrad = mix(1.15, 0.75, normY);
+    float screenGrad = mix(0.92, 0.88, normY);
     baseColor *= screenGrad;
 
     // Background brightness scaling: at low brightness, clouds are dimmed to match the dark night/storm sky

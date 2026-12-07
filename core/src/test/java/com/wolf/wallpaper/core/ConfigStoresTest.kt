@@ -77,86 +77,28 @@ class ConfigStoresTest {
         assertEquals(2, store.getLightningSpawnMode())
     }
 
-    // --- SunnyConfigStore ---
-
     @Test
-    fun sunny_defaults_matchConfigManagerDefaults() {
-        val store = SunnyConfigStore(prefs)
-        assertEquals(ConfigManager.DEFAULT_SUN_SIZE, store.getSunSize())
-        assertEquals(ConfigManager.DEFAULT_SUNNY_THEME, store.getSunnyTheme())
+    fun storm_setBgBrightness_clampsToNormalMax() {
+        val store = StormConfigStore(prefs)
+        store.setBgBrightness(150)
+        assertEquals(100, store.getBgBrightness())
+        store.setBgBrightness(0)
+        assertEquals(10, store.getBgBrightness())
     }
 
     @Test
-    fun sunny_setSunnyTheme_clampsAboveRange() {
-        val store = SunnyConfigStore(prefs)
-        store.setSunnyTheme(42)
-        assertEquals(3, store.getSunnyTheme())
+    fun storm_bumpCustomBgVersion_increments() {
+        val store = StormConfigStore(prefs)
+        assertEquals(0, store.getCustomBgVersion())
+        store.bumpCustomBgVersion()
+        assertEquals(1, store.getCustomBgVersion())
     }
 
     @Test
-    fun sunny_setSunnyBackgroundIndex_allowsCustomGalleryImageIndex() {
-        val store = SunnyConfigStore(prefs)
-        store.setSunnyBackgroundIndex(8)
-        assertEquals(8, store.getSunnyBackgroundIndex())
-    }
-
-    @Test
-    fun sunny_setSunnyBackgroundIndex_clampsOutOfRangeValues() {
-        val store = SunnyConfigStore(prefs)
-        store.setSunnyBackgroundIndex(-1)
-        assertEquals(0, store.getSunnyBackgroundIndex())
-        store.setSunnyBackgroundIndex(9)
-        assertEquals(8, store.getSunnyBackgroundIndex())
-    }
-
-    @Test
-    fun sunny_setSunCustomX_roundTrips() {
-        val store = SunnyConfigStore(prefs)
-        store.setSunCustomX(30)
-        assertEquals(30, store.getSunCustomX())
-    }
-
-    // --- NightConfigStore ---
-
-    @Test
-    fun night_defaults_matchConfigManagerDefaults() {
-        val store = NightConfigStore(prefs)
-        assertEquals(ConfigManager.DEFAULT_MOON_PHASE, store.getMoonPhase())
-        assertEquals(ConfigManager.DEFAULT_STAR_DENSITY, store.getStarDensity())
-    }
-
-    @Test
-    fun night_setMoonPhase_clampsAboveRange() {
-        val store = NightConfigStore(prefs)
-        store.setMoonPhase(20)
-        assertEquals(7, store.getMoonPhase())
-    }
-
-    // --- CombinedConfigStore ---
-
-    @Test
-    fun combined_defaults_matchConfigManagerDefaults() {
-        val store = CombinedConfigStore(prefs)
-        assertEquals(ConfigManager.DEFAULT_COMBINED_SUN_SIZE, store.getCombinedSunSize())
-    }
-
-    @Test
-    fun combined_setCombinedPathDirection_clampsAboveRange() {
-        val store = CombinedConfigStore(prefs)
-        store.setCombinedPathDirection(9)
-        assertEquals(3, store.getCombinedPathDirection())
-    }
-
-    @Test
-    fun combined_moonPhaseAutoAdvance_defaultsToDisabled() {
-        val store = CombinedConfigStore(prefs)
-        assertFalse(store.isCombinedMoonPhaseAutoAdvanceEnabled())
-    }
-
-    @Test
-    fun combined_setMoonPhaseAutoAdvanceEnabled_roundTrips() {
-        val store = CombinedConfigStore(prefs)
-        store.setCombinedMoonPhaseAutoAdvanceEnabled(true)
-        assertTrue(store.isCombinedMoonPhaseAutoAdvanceEnabled())
+    fun storm_setSunnyGyroEnabled_roundTrips() {
+        val store = StormConfigStore(prefs)
+        assertTrue(store.isSunnyGyroEnabled())
+        store.setSunnyGyroEnabled(false)
+        assertFalse(store.isSunnyGyroEnabled())
     }
 }

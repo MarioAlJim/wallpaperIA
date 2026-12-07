@@ -15,7 +15,10 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.Html
+import android.util.LruCache
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -34,11 +37,32 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import com.wolf.wallpaper.core.ConfigManager
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.Executors
 
 class StormSettingsFragment : Fragment() {
 
     private lateinit var configManager: ConfigManager
-    private val backgroundBitmapCache = HashMap<String, Bitmap>()
+    private val backgroundBitmapCache = object : LruCache<String, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 1024 / 16).toInt().coerceIn(2048, 8192)
+    ) {
+        override fun sizeOf(key: String, value: Bitmap): Int =
+            (value.allocationByteCount / 1024).coerceAtLeast(1)
+    }
+    private val bgSaveExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var prefsRefreshPending = false
+    private val prefsChangeListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        val currentView = view ?: return@OnSharedPreferenceChangeListener
+        if (prefsRefreshPending) return@OnSharedPreferenceChangeListener
+        prefsRefreshPending = true
+        currentView.post {
+            prefsRefreshPending = false
+            if (!isAdded || view == null) return@post
+            bindQuickSyncedControls(currentView)
+            refreshStormCardPreviews(currentView)
+            updateSummaries(currentView)
+        }
+    }
 
     private val pickImageLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent()
@@ -58,12 +82,14 @@ class StormSettingsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        backgroundBitmapCache.forEach { (_, bitmap) ->
-            if (!bitmap.isRecycled) {
-                bitmap.recycle()
-            }
-        }
-        backgroundBitmapCache.clear()
+        context?.getSharedPreferences(ConfigManager.PREFS_NAME, Context.MODE_PRIVATE)
+            ?.unregisterOnSharedPreferenceChangeListener(prefsChangeListener)
+        backgroundBitmapCache.evictAll()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        bgSaveExecutor.shutdownNow()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -80,6 +106,64 @@ class StormSettingsFragment : Fragment() {
         )
 
         // 2. Setup Nubes y Viento Controls
+        bindQuickSyncedControls(view)
+
+        val cloudDynamicsOptions = resources.getStringArray(R.array.cloud_dynamics_options)
+        val cloudDynamicsValues = intArrayOf(0, 25, 50, 75, 100)
+        val initialCloudDynamicsIndex = SettingsCardSelectorHelper.closestValueIndex(cloudDynamicsValues, configManager.getCloudDynamicsSpeed())
+        val textViewCloudDynamicsSpeedValue = view.findViewById<TextView>(R.id.textViewCloudDynamicsSpeedValue)
+        textViewCloudDynamicsSpeedValue?.text = cloudDynamicsOptions.getOrNull(initialCloudDynamicsIndex) ?: "Extremo"
+        setupDropdown(view, R.id.spinnerCloudDynamicsSpeed, cloudDynamicsOptions, initialCloudDynamicsIndex) { position ->
+            configManager.setCloudDynamicsSpeed(cloudDynamicsValues[position])
+            textViewCloudDynamicsSpeedValue?.text = cloudDynamicsOptions[position]
+            updateSummaries(view)
+        }
+
+        val dropletsSizeOptions = resources.getStringArray(R.array.droplets_size_options)
+        val dropletsSizeValues = intArrayOf(10, 55, 100, 150, 200)
+        val initialDropletsSizeIndex = SettingsCardSelectorHelper.closestValueIndex(dropletsSizeValues, configManager.getScreenDropletsSize())
+        val textViewScreenDropletsSizeValue = view.findViewById<TextView>(R.id.textViewScreenDropletsSizeValue)
+        textViewScreenDropletsSizeValue?.text = dropletsSizeOptions.getOrNull(initialDropletsSizeIndex) ?: "Medianas"
+        setupDropdown(view, R.id.spinnerScreenDropletsSize, dropletsSizeOptions, initialDropletsSizeIndex) { position ->
+            configManager.setScreenDropletsSize(dropletsSizeValues[position])
+            textViewScreenDropletsSizeValue?.text = dropletsSizeOptions[position]
+            updateSummaries(view)
+        }
+
+        val lightningDurationOptions = resources.getStringArray(R.array.lightning_duration_options)
+        val lightningDurationValues = intArrayOf(0, 25, 50, 75, 100)
+        val initialLightningDurationIndex = SettingsCardSelectorHelper.closestValueIndex(lightningDurationValues, configManager.getLightningDuration())
+        val textViewLightningDurationValue = view.findViewById<TextView>(R.id.textViewLightningDurationValue)
+        textViewLightningDurationValue?.text = lightningDurationOptions.getOrNull(initialLightningDurationIndex) ?: "Normal"
+        setupDropdown(view, R.id.spinnerLightningDuration, lightningDurationOptions, initialLightningDurationIndex) { position ->
+            configManager.setLightningDuration(lightningDurationValues[position])
+            textViewLightningDurationValue?.text = lightningDurationOptions[position]
+            updateSummaries(view)
+        }
+
+        val backgroundModes = resources.getStringArray(R.array.background_modes)
+        setupDropdown(view, R.id.spinnerBackgroundMode, backgroundModes, configManager.getBackgroundIndex()) { position ->
+            configManager.setBackgroundIndex(position)
+            updateCustomBackgroundViewsVisibility(view, position)
+        }
+
+        view.findViewById<Button>(R.id.btnSelectCustomBg)?.setOnClickListener {
+            pickImageLauncher.launch("image/*")
+        }
+
+        updateCustomBackgroundViewsVisibility(view, configManager.getBackgroundIndex())
+        refreshStormCardPreviews(view)
+        updateSummaries(view)
+
+        requireContext().getSharedPreferences(ConfigManager.PREFS_NAME, Context.MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(prefsChangeListener)
+    }
+
+    /**
+     * Binds/refreshes all controls that can be modified from the Quick Config panel
+     * (QuickConfigManager profiles and quick toggles) so the detailed section stays in sync.
+     */
+    private fun bindQuickSyncedControls(view: View) {
         val cloudOptions = resources.getStringArray(R.array.cloud_options)
         val cloudCounts = intArrayOf(0, 1, 2, 4, 6, 8, 10)
         val initialCloudIndex = getClosestCloudOptionIndex(configManager.getCloudDensity())
@@ -91,19 +175,6 @@ class StormSettingsFragment : Fragment() {
             val count = cloudCounts[position]
             configManager.setCloudDensity(count)
             textViewCloudDensityValue?.text = cloudOptions[position]
-            updateSummaries(view)
-        }
-
-
-
-        val cloudDynamicsOptions = resources.getStringArray(R.array.cloud_dynamics_options)
-        val cloudDynamicsValues = intArrayOf(0, 25, 50, 75, 100)
-        val initialCloudDynamicsIndex = SettingsCardSelectorHelper.closestValueIndex(cloudDynamicsValues, configManager.getCloudDynamicsSpeed())
-        val textViewCloudDynamicsSpeedValue = view.findViewById<TextView>(R.id.textViewCloudDynamicsSpeedValue)
-        textViewCloudDynamicsSpeedValue?.text = cloudDynamicsOptions.getOrNull(initialCloudDynamicsIndex) ?: "Extremo"
-        setupDropdown(view, R.id.spinnerCloudDynamicsSpeed, cloudDynamicsOptions, initialCloudDynamicsIndex) { position ->
-            configManager.setCloudDynamicsSpeed(cloudDynamicsValues[position])
-            textViewCloudDynamicsSpeedValue?.text = cloudDynamicsOptions[position]
             updateSummaries(view)
         }
 
@@ -141,8 +212,6 @@ class StormSettingsFragment : Fragment() {
             updateSummaries(view)
         }
 
-        // 3. Setup Lluvia Controls
-
         val rowScreenDroplets = view.findViewById<View>(R.id.rowScreenDroplets)
         val switchScreenDroplets = view.findViewById<SwitchMaterial>(R.id.switchScreenDroplets)
         val statusScreenDroplets = view.findViewById<TextView>(R.id.statusScreenDroplets)
@@ -166,25 +235,13 @@ class StormSettingsFragment : Fragment() {
             }
         }
 
-        val dropletsSizeOptions = resources.getStringArray(R.array.droplets_size_options)
-        val dropletsSizeValues = intArrayOf(10, 55, 100, 150, 200)
-        val initialDropletsSizeIndex = SettingsCardSelectorHelper.closestValueIndex(dropletsSizeValues, configManager.getScreenDropletsSize())
-        val textViewScreenDropletsSizeValue = view.findViewById<TextView>(R.id.textViewScreenDropletsSizeValue)
-        textViewScreenDropletsSizeValue?.text = dropletsSizeOptions.getOrNull(initialDropletsSizeIndex) ?: "Medianas"
-        setupDropdown(view, R.id.spinnerScreenDropletsSize, dropletsSizeOptions, initialDropletsSizeIndex) { position ->
-            configManager.setScreenDropletsSize(dropletsSizeValues[position])
-            textViewScreenDropletsSizeValue?.text = dropletsSizeOptions[position]
-            updateSummaries(view)
-        }
-
-        // 4. Setup Rayos Controls
         val freqOptions = resources.getStringArray(R.array.frequency_options)
         val freqValues = intArrayOf(12, 31, 62, 87, 100)
-        
+
         val initialLightningFreqIndex = getClosestFrequencyOptionIndex(configManager.getLightningFrequency())
         val textViewLightningFrequencyValue = view.findViewById<TextView>(R.id.textViewLightningFrequencyValue)
         textViewLightningFrequencyValue?.text = freqOptions.getOrNull(initialLightningFreqIndex) ?: "Medio"
-        
+
         setupDropdown(view, R.id.spinnerLightningFrequency, freqOptions, initialLightningFreqIndex) { position ->
             val value = freqValues[position]
             configManager.setLightningFrequency(value)
@@ -192,22 +249,10 @@ class StormSettingsFragment : Fragment() {
             updateSummaries(view)
         }
 
-        val lightningDurationOptions = resources.getStringArray(R.array.lightning_duration_options)
-        val lightningDurationValues = intArrayOf(0, 25, 50, 75, 100)
-        val initialLightningDurationIndex = SettingsCardSelectorHelper.closestValueIndex(lightningDurationValues, configManager.getLightningDuration())
-        val textViewLightningDurationValue = view.findViewById<TextView>(R.id.textViewLightningDurationValue)
-        textViewLightningDurationValue?.text = lightningDurationOptions.getOrNull(initialLightningDurationIndex) ?: "Normal"
-        setupDropdown(view, R.id.spinnerLightningDuration, lightningDurationOptions, initialLightningDurationIndex) { position ->
-            configManager.setLightningDuration(lightningDurationValues[position])
-            textViewLightningDurationValue?.text = lightningDurationOptions[position]
-            updateSummaries(view)
-        }
-
-        // 4b. Setup Destellos en Nubes Controls
         val initialCloudFlashIndex = getClosestFrequencyOptionIndex(configManager.getCloudFlashFrequency())
         val textViewCloudFlashFrequencyValue = view.findViewById<TextView>(R.id.textViewCloudFlashFrequencyValue)
         textViewCloudFlashFrequencyValue?.text = freqOptions.getOrNull(initialCloudFlashIndex) ?: "Medio"
-        
+
         setupDropdown(view, R.id.spinnerCloudFlashFrequency, freqOptions, initialCloudFlashIndex) { position ->
             val value = freqValues[position]
             configManager.setCloudFlashFrequency(value)
@@ -271,69 +316,6 @@ class StormSettingsFragment : Fragment() {
                 updateSummaries(view)
             }
         }
-
-        val backgroundModes = resources.getStringArray(R.array.background_modes)
-        setupDropdown(view, R.id.spinnerBackgroundMode, backgroundModes, configManager.getBackgroundIndex()) { position ->
-            configManager.setBackgroundIndex(position)
-            updateCustomBackgroundViewsVisibility(view, position)
-        }
-
-        val bgBrightnessOptions = resources.getStringArray(R.array.bg_brightness_options)
-        val bgBrightnessValues = intArrayOf(30, 60, 100, 150)
-        val initialBgBrightnessIndex = SettingsCardSelectorHelper.closestValueIndex(bgBrightnessValues, configManager.getBgBrightness())
-        val textViewBgBrightnessValue = view.findViewById<TextView>(R.id.textViewBgBrightnessValue)
-        textViewBgBrightnessValue?.text = bgBrightnessOptions.getOrNull(initialBgBrightnessIndex) ?: "Normal"
-        setupDropdown(view, R.id.spinnerBgBrightness, bgBrightnessOptions, initialBgBrightnessIndex) { position ->
-            configManager.setBgBrightness(bgBrightnessValues[position])
-            textViewBgBrightnessValue?.text = bgBrightnessOptions[position]
-            updateSummaries(view)
-        }
-
-        view.findViewById<Button>(R.id.btnSelectCustomBg)?.setOnClickListener {
-            pickImageLauncher.launch("image/*")
-        }
-
-        val cardStormVariable = view.findViewById<View>(R.id.cardStormVariable)
-        val rowStormVariableToggle = view.findViewById<View>(R.id.rowStormVariableToggle) ?: cardStormVariable
-        val switchStormVariable = view.findViewById<SwitchMaterial>(R.id.switchStormVariable)
-        val statusStormVariable = view.findViewById<TextView>(R.id.statusStormVariable)
-        val iconStormVariable = view.findViewById<ImageView>(R.id.iconStormVariable)
-        val badgeStormVariable = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.badgeStormVariable)
-        val layoutStormVariableDuration = view.findViewById<View>(R.id.layoutStormVariableDuration)
-        val textViewStormVariableDurationValue = view.findViewById<TextView>(R.id.textViewStormVariableDurationValue)
-        val phaseDurations = resources.getStringArray(R.array.storm_phase_duration_options)
-
-        if (cardStormVariable != null) {
-            val isEnabled = configManager.isStormVariableEnabled()
-            updateControlsLockState(view, isEnabled)
-            layoutStormVariableDuration?.visibility = if (isEnabled) View.VISIBLE else View.GONE
-            val currentDurationIndex = configManager.getStormVariableDuration().coerceIn(0, 2)
-            textViewStormVariableDurationValue?.text = phaseDurations.getOrNull(currentDurationIndex) ?: ""
-
-            SettingsSwitchHelper.bind(
-                row = rowStormVariableToggle,
-                switch = switchStormVariable,
-                isChecked = isEnabled,
-                statusView = statusStormVariable,
-                iconView = iconStormVariable,
-                iconCard = badgeStormVariable
-            ) { isChecked ->
-                configManager.setStormVariableEnabled(isChecked)
-                layoutStormVariableDuration?.visibility = if (isChecked) View.VISIBLE else View.GONE
-                updateControlsLockState(view, isChecked)
-                updateSummaries(view)
-            }
-
-            setupDropdown(view, R.id.spinnerStormVariableDuration, phaseDurations, currentDurationIndex) { position ->
-                configManager.setStormVariableDuration(position)
-                textViewStormVariableDurationValue?.text = phaseDurations.getOrNull(position) ?: ""
-                updateSummaries(view)
-            }
-        }
-
-        updateCustomBackgroundViewsVisibility(view, configManager.getBackgroundIndex())
-        refreshStormCardPreviews(view)
-        updateSummaries(view)
     }
 
     private fun showHelpDialog() {
@@ -423,12 +405,12 @@ class StormSettingsFragment : Fragment() {
         val bgPath = when (optionIndex) {
             0 -> "background/cloud_bg_01.jpg"
             1 -> "background/background.jpg"
-            2 -> "background/background_02.png"
-            3 -> "background/background_03.png"
-            4 -> "background/background_04.png"
-            5 -> "background/background_05.png"
-            6 -> "background/background_06.png"
-            7 -> "background/background_07.png"
+            2 -> "background/background_02.webp"
+            3 -> "background/background_03.webp"
+            4 -> "background/background_04.webp"
+            5 -> "background/background_05.webp"
+            6 -> "background/background_06.webp"
+            7 -> "background/background_07.webp"
             8 -> "custom"
             else -> "black"
         }
@@ -439,11 +421,12 @@ class StormSettingsFragment : Fragment() {
             val customBgFile = File(requireContext().filesDir, "custom_background.png")
             if (customBgFile.exists()) {
                 val path = customBgFile.absolutePath
-                var bitmap = backgroundBitmapCache[path]
+                val cacheKey = "${path}_${customBgFile.lastModified()}"
+                var bitmap = backgroundBitmapCache.get(cacheKey)
                 if (bitmap == null) {
                     bitmap = loadThumbnailFromAsset(requireContext(), path, 38.dpToPx(), 50.dpToPx())
                     if (bitmap != null) {
-                        backgroundBitmapCache[path] = bitmap
+                        backgroundBitmapCache.put(cacheKey, bitmap)
                     }
                 }
                 previewImage.setImageBitmap(bitmap)
@@ -451,11 +434,11 @@ class StormSettingsFragment : Fragment() {
                 previewImage.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.settings_card_bg_alt))
             }
         } else {
-            var bitmap = backgroundBitmapCache[bgPath]
+            var bitmap = backgroundBitmapCache.get(bgPath)
             if (bitmap == null) {
                 bitmap = loadThumbnailFromAsset(requireContext(), bgPath, 38.dpToPx(), 50.dpToPx())
                 if (bitmap != null) {
-                    backgroundBitmapCache[bgPath] = bitmap
+                    backgroundBitmapCache.put(bgPath, bitmap)
                 }
             }
             previewImage.setImageBitmap(bitmap)
@@ -469,18 +452,15 @@ class StormSettingsFragment : Fragment() {
         val activeLightningColor = Color.parseColor(lightningColorHex(configManager.getLightningColorIndex()))
         val activeWindDir = configManager.getWindDirection()
 
-        val isTextOnly = containerId == R.id.spinnerLightningFrequency || containerId == R.id.spinnerCloudFlashFrequency || containerId == R.id.spinnerStormVariableDuration
-
-        val title = if (containerId == R.id.spinnerStormVariableDuration) getString(R.string.storm_phase_duration_title) else null
-        val subtitle = if (containerId == R.id.spinnerStormVariableDuration) getString(R.string.storm_phase_duration_desc) else null
+        val isTextOnly = containerId == R.id.spinnerLightningFrequency || containerId == R.id.spinnerCloudFlashFrequency
 
         SettingsCardSelectorHelper.populate(
             context = requireContext(),
             container = container,
             options = options,
             selectedIndex = initialIndex,
-            title = title,
-            subtitle = subtitle,
+            title = null,
+            subtitle = null,
             previewFactory = if (isTextOnly) null else { index ->
                 if (containerId != R.id.spinnerBackgroundMode) {
                     StormCardPreviewView(requireContext(), containerId, index, activeRainColor, activeWindDir, activeLightningColor)
@@ -582,93 +562,120 @@ class StormSettingsFragment : Fragment() {
     }
 
     private fun saveCustomBackground(uri: android.net.Uri) {
-        try {
-            val context = requireContext()
-            
-            // 1. Get EXIF orientation
-            var orientation = android.media.ExifInterface.ORIENTATION_NORMAL
+        val appContext = context?.applicationContext ?: return
+        bgSaveExecutor.execute {
+            var bitmap: Bitmap? = null
             try {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val exif = android.media.ExifInterface(stream)
-                    orientation = exif.getAttributeInt(
-                        android.media.ExifInterface.TAG_ORIENTATION,
-                        android.media.ExifInterface.ORIENTATION_NORMAL
-                    )
+                // 1. Get EXIF orientation
+                var orientation = android.media.ExifInterface.ORIENTATION_NORMAL
+                try {
+                    appContext.contentResolver.openInputStream(uri)?.use { stream ->
+                        val exif = android.media.ExifInterface(stream)
+                        orientation = exif.getAttributeInt(
+                            android.media.ExifInterface.TAG_ORIENTATION,
+                            android.media.ExifInterface.ORIENTATION_NORMAL
+                        )
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+
+                // 2. Determine scale/sample size against the largest dimension to avoid OOM
+                val boundsOpts = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
+                    inScaled = false
+                }
+                appContext.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, boundsOpts)
+                }
+                val origW = boundsOpts.outWidth
+                val origH = boundsOpts.outHeight
+                if (origW <= 0 || origH <= 0) return@execute
+
+                val maxSize = 2048
+                val maxOrigDim = maxOf(origW, origH)
+                var sampleSize = 1
+                while (maxOrigDim / (sampleSize * 2) >= maxSize) {
+                    sampleSize *= 2
+                }
+
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inScaled = false
+                    inSampleSize = sampleSize
+                }
+
+                // 3. Decode the bitmap safely (with one OOM retry at double sampleSize)
+                bitmap = try {
+                    appContext.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, decodeOpts)
+                    }
+                } catch (oom: OutOfMemoryError) {
+                    decodeOpts.inSampleSize = sampleSize * 2
+                    appContext.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, decodeOpts)
+                    }
+                } ?: return@execute
+
+                // 4. Scale exactly to maxSize if it's still larger on either dimension
+                val currentBmp = bitmap!!
+                val maxDim = maxOf(currentBmp.width, currentBmp.height)
+                if (maxDim > maxSize) {
+                    val scale = maxSize.toFloat() / maxDim
+                    val newW = (currentBmp.width * scale).toInt().coerceAtLeast(1)
+                    val newH = (currentBmp.height * scale).toInt().coerceAtLeast(1)
+                    val scaled = Bitmap.createScaledBitmap(currentBmp, newW, newH, true)
+                    if (scaled != currentBmp) {
+                        currentBmp.recycle()
+                        bitmap = scaled
+                    }
+                }
+
+                // 5. Rotate based on EXIF orientation
+                val rotationDegrees = when (orientation) {
+                    android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90
+                    android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180
+                    android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270
+                    else -> 0
+                }
+
+                if (rotationDegrees != 0) {
+                    val preRotate = bitmap!!
+                    val matrix = android.graphics.Matrix().apply { postRotate(rotationDegrees.toFloat()) }
+                    val rotatedBitmap = Bitmap.createBitmap(preRotate, 0, 0, preRotate.width, preRotate.height, matrix, true)
+                    if (rotatedBitmap != preRotate) {
+                        preRotate.recycle()
+                        bitmap = rotatedBitmap
+                    }
+                }
+
+                // 6. Save atomically as PNG to internal storage
+                val tempFile = File(appContext.filesDir, "custom_background.png.tmp")
+                val outputFile = File(appContext.filesDir, "custom_background.png")
+                FileOutputStream(tempFile).use { output ->
+                    bitmap!!.compress(Bitmap.CompressFormat.PNG, 90, output)
+                }
+                if (outputFile.exists()) {
+                    outputFile.delete()
+                }
+                tempFile.renameTo(outputFile)
+
+                mainHandler.post {
+                    if (!isAdded) return@post
+                    configManager.bumpCustomBgVersion()
+                    configManager.setBackgroundIndex(8)
+                    view?.let {
+                        updateCustomBackgroundViewsVisibility(it, 8)
+                        refreshStormCardPreviews(it)
+                        updateSummaries(it)
+                    }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
+            } catch (e: OutOfMemoryError) {
+                e.printStackTrace()
+            } finally {
+                bitmap?.let { if (!it.isRecycled) it.recycle() }
             }
-
-            // 2. Determine scale/sample size to avoid OOM
-            val boundsOpts = BitmapFactory.Options().apply {
-                inJustDecodeBounds = true
-                inScaled = false
-            }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, boundsOpts)
-            }
-            val origW = boundsOpts.outWidth
-            val origH = boundsOpts.outHeight
-            
-            val maxSize = 2048
-            var sampleSize = 1
-            while (origW / (sampleSize * 2) >= maxSize && origH / (sampleSize * 2) >= maxSize) {
-                sampleSize *= 2
-            }
-            
-            val decodeOpts = BitmapFactory.Options().apply {
-                inScaled = false
-                inSampleSize = sampleSize
-            }
-            
-            // 3. Decode the bitmap safely
-            var bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOpts)
-            } ?: return
-
-            // 4. Scale exactly to maxSize if it's still larger on either dimension
-            val maxDim = maxOf(bitmap.width, bitmap.height)
-            if (maxDim > maxSize) {
-                val scale = maxSize.toFloat() / maxDim
-                val newW = (bitmap.width * scale).toInt().coerceAtLeast(1)
-                val newH = (bitmap.height * scale).toInt().coerceAtLeast(1)
-                val scaled = Bitmap.createScaledBitmap(bitmap, newW, newH, true)
-                bitmap.recycle()
-                bitmap = scaled
-            }
-
-            // 5. Rotate based on EXIF orientation
-            val rotationDegrees = when (orientation) {
-                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90
-                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180
-                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270
-                else -> 0
-            }
-
-            if (rotationDegrees != 0) {
-                val matrix = android.graphics.Matrix().apply { postRotate(rotationDegrees.toFloat()) }
-                val rotatedBitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-                if (rotatedBitmap != bitmap) {
-                    bitmap.recycle()
-                    bitmap = rotatedBitmap
-                }
-            }
-
-            // 6. Save as PNG to internal storage
-            val outputFile = File(context.filesDir, "custom_background.png")
-            FileOutputStream(outputFile).use { output ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 90, output)
-            }
-            bitmap.recycle()
-
-            configManager.setBackgroundIndex(8)
-            view?.let {
-                updateCustomBackgroundViewsVisibility(it, 8)
-                refreshStormCardPreviews(it)
-                updateSummaries(it)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
         }
     }
 
@@ -808,15 +815,6 @@ class StormSettingsFragment : Fragment() {
             getString(R.string.summary_background_format, accentColor, bgText),
             Html.FROM_HTML_MODE_LEGACY
         )
-
-        val bgBrightnessOptions = resources.getStringArray(R.array.bg_brightness_options)
-        val bgBrightnessValues = intArrayOf(30, 60, 100, 150)
-        val currentBgBrightnessIndex = SettingsCardSelectorHelper.closestValueIndex(bgBrightnessValues, configManager.getBgBrightness())
-        parent?.findViewById<TextView>(R.id.textViewBgBrightnessValue)?.text = bgBrightnessOptions.getOrNull(currentBgBrightnessIndex) ?: "Normal"
-
-        val phaseDurations = resources.getStringArray(R.array.storm_phase_duration_options)
-        val currentDurationIndex = configManager.getStormVariableDuration().coerceIn(0, 2)
-        parent?.findViewById<TextView>(R.id.textViewStormVariableDurationValue)?.text = phaseDurations.getOrNull(currentDurationIndex) ?: "Media"
     }
 
     private fun setupColorPickerRows(view: View) {
@@ -955,18 +953,33 @@ class StormSettingsFragment : Fragment() {
                     BitmapFactory.decodeStream(inputStream, null, options)
                 }
             }
-            
+            if (options.outWidth <= 0 || options.outHeight <= 0) return null
+
             options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
             options.inJustDecodeBounds = false
-            
-            return if (isCustom) {
-                BitmapFactory.decodeFile(path, options)
-            } else {
-                context.assets.open(path).use { inputStream ->
-                    BitmapFactory.decodeStream(inputStream, null, options)
+
+            return try {
+                if (isCustom) {
+                    BitmapFactory.decodeFile(path, options)
+                } else {
+                    context.assets.open(path).use { inputStream ->
+                        BitmapFactory.decodeStream(inputStream, null, options)
+                    }
+                }
+            } catch (oom: OutOfMemoryError) {
+                options.inSampleSize *= 2
+                if (isCustom) {
+                    BitmapFactory.decodeFile(path, options)
+                } else {
+                    context.assets.open(path).use { inputStream ->
+                        BitmapFactory.decodeStream(inputStream, null, options)
+                    }
                 }
             }
         } catch (e: Exception) {
+            e.printStackTrace()
+            return null
+        } catch (e: OutOfMemoryError) {
             e.printStackTrace()
             return null
         }
@@ -975,13 +988,12 @@ class StormSettingsFragment : Fragment() {
     private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
         val height = options.outHeight
         val width = options.outWidth
+        if (height <= 0 || width <= 0) return 1
+        val targetMax = maxOf(reqWidth, reqHeight).coerceAtLeast(1)
+        val sourceMax = maxOf(width, height)
         var inSampleSize = 1
-        if (height > reqHeight || width > reqWidth) {
-            val halfHeight = height / 2
-            val halfWidth = width / 2
-            while ((halfHeight / inSampleSize) >= reqHeight && (halfWidth / inSampleSize) >= reqWidth) {
-                inSampleSize *= 2
-            }
+        while ((sourceMax / (inSampleSize * 2)) >= targetMax) {
+            inSampleSize *= 2
         }
         return inSampleSize
     }
@@ -1174,10 +1186,6 @@ class StormSettingsFragment : Fragment() {
                     }
                 }
 
-
-                R.id.spinnerBgBrightness -> {
-                    drawRealStaticStormScene(canvas, w, h, optionIndex)
-                }
 
                 R.id.spinnerRainSpawnMode -> {
                     if (optionIndex == 1 || optionIndex == 2) {
@@ -1515,21 +1523,25 @@ class StormSettingsFragment : Fragment() {
             val bgPath = when (bgIndex) {
                 0 -> "background/cloud_bg_01.jpg"
                 1 -> "background/background.jpg"
-                2 -> "background/background_02.png"
-                3 -> "background/background_03.png"
-                4 -> "background/background_04.png"
-                5 -> "background/background_05.png"
-                6 -> "background/background_06.png"
-                7 -> "background/background_07.png"
+                2 -> "background/background_02.webp"
+                3 -> "background/background_03.webp"
+                4 -> "background/background_04.webp"
+                5 -> "background/background_05.webp"
+                6 -> "background/background_06.webp"
+                7 -> "background/background_07.webp"
                 8 -> "custom"
                 else -> "background/background.jpg"
             }
 
-            val cacheKey = "real_preview_bg_${bgPath}_${reqWidth}_${reqHeight}"
-            backgroundBitmapCache[cacheKey]?.let { return it }
+            val customFile = if (bgPath == "custom") File(requireContext().filesDir, "custom_background.png") else null
+            val cacheKey = if (customFile != null) {
+                "real_preview_bg_${bgPath}_${customFile.lastModified()}_${reqWidth}_${reqHeight}"
+            } else {
+                "real_preview_bg_${bgPath}_${reqWidth}_${reqHeight}"
+            }
+            backgroundBitmapCache.get(cacheKey)?.let { return it }
 
-            val bitmap: Bitmap? = if (bgPath == "custom") {
-                val customFile = File(requireContext().filesDir, "custom_background.png")
+            val bitmap: Bitmap? = if (customFile != null) {
                 if (customFile.exists()) {
                     loadThumbnailFromAsset(requireContext(), customFile.absolutePath, reqWidth, reqHeight)
                 } else {
@@ -1540,7 +1552,7 @@ class StormSettingsFragment : Fragment() {
             }
 
             if (bitmap != null) {
-                backgroundBitmapCache[cacheKey] = bitmap
+                backgroundBitmapCache.put(cacheKey, bitmap)
             }
             return bitmap
         }

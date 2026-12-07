@@ -122,15 +122,15 @@ class SceneManagerTest {
         sceneManager.update(0.016f)
         assertEquals(0, sceneManager.getRainDrops().size)
 
-        // Case 2: Intensity 50 -> 31 rain drops
+        // Case 2: Intensity 50 -> 39 rain drops
         mockConfig.mockRainIntensity = 50
         sceneManager.update(0.016f)
-        assertEquals(31, sceneManager.getRainDrops().size)
+        assertEquals(39, sceneManager.getRainDrops().size)
 
-        // Case 3: Intensity 100 -> 187 rain drops
+        // Case 3: Intensity 100 -> 234 rain drops
         mockConfig.mockRainIntensity = 100
         sceneManager.update(0.016f)
-        assertEquals(187, sceneManager.getRainDrops().size)
+        assertEquals(234, sceneManager.getRainDrops().size)
     }
 
     @Test
@@ -984,8 +984,8 @@ class SceneManagerTest {
         assertTrue(clouds.isNotEmpty())
         for (cloud in clouds) {
             assertTrue("Layer must be in closest half (>= 2), was: ${cloud.layerIndex}", cloud.layerIndex >= 2)
-            assertTrue("Cloud baseScale must be >= 0.3f, was: ${cloud.baseScale}", cloud.baseScale >= 0.3f)
-            assertTrue("Cloud baseScale must be <= 1.15f, was: ${cloud.baseScale}", cloud.baseScale <= 1.15f)
+            assertTrue("Cloud baseScale (${cloud.baseScale}) must be >= ${1.40625f * 0.75f * 0.85f}", cloud.baseScale >= 1.40625f * 0.75f * 0.85f - 0.0001f)
+            assertTrue("Cloud baseScale (${cloud.baseScale}) must be <= ${1.40625f * 0.75f}", cloud.baseScale <= 1.40625f * 0.75f + 0.0001f)
         }
         val minY = clouds.minOf { it.positionY }
         assertTrue("At least one cloud should be in the lower half in full cloud mode, was: $minY", minY < 0.20f)

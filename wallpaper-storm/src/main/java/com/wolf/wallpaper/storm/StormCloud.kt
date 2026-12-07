@@ -28,6 +28,7 @@ class StormCloud(
     var basePositionY: Float = positionY
     var pulseTime: Float = 0f
     var onlyGrows: Boolean = true
+    var isFullCloudMode: Boolean = false
 
     // Exaggerated parallax: background clouds drift far slower and foreground clouds far faster,
     // since relative speed difference is the strongest depth cue for the human eye.
@@ -43,6 +44,17 @@ class StormCloud(
     private var timeSinceLastFlash = 0f
     private var nextFlashDelay = 0f
     private var isFlashActive = false
+
+    companion object {
+        private val FLASH_COLORS = arrayOf(
+            floatArrayOf(1.0f, 1.0f, 1.0f),
+            floatArrayOf(0.4f, 0.6f, 1.0f),
+            floatArrayOf(1.0f, 0.9f, 0.2f),
+            floatArrayOf(1.0f, 0.2f, 0.2f),
+            floatArrayOf(0.2f, 1.0f, 0.2f),
+            floatArrayOf(0.8f, 0.3f, 1.0f)
+        )
+    }
 
     private fun frequencyToDelay(frequency: Int): Float {
         if (frequency <= 0) return Float.MAX_VALUE
@@ -87,7 +99,8 @@ class StormCloud(
         pulseTime += deltaTime * windFactorBreathing * 0.1f * dynamicsSpeed
         
         val breathingFactor = (sin(pulseTime) + 1.0f) * 0.5f
-        val amplitude = 0.84375f * dynamicsSpeed
+        val baseAmplitude = if (isFullCloudMode) 0.15f else 0.84375f
+        val amplitude = baseAmplitude * dynamicsSpeed
         scale = if (onlyGrows) {
             baseScale * (1.0f + breathingFactor * amplitude)
         } else {
@@ -154,15 +167,7 @@ class StormCloud(
                         flashColor[1] = if (max > 0f) g / max else 1.0f
                         flashColor[2] = if (max > 0f) b / max else 1.0f
                     } else {
-                        val colors = arrayOf(
-                            floatArrayOf(1.0f, 1.0f, 1.0f),
-                            floatArrayOf(0.4f, 0.6f, 1.0f),
-                            floatArrayOf(1.0f, 0.9f, 0.2f),
-                            floatArrayOf(1.0f, 0.2f, 0.2f),
-                            floatArrayOf(0.2f, 1.0f, 0.2f),
-                            floatArrayOf(0.8f, 0.3f, 1.0f)
-                        )
-                        val c = colors.getOrElse(flashColorIndex) { colors[0] }
+                        val c = FLASH_COLORS.getOrElse(flashColorIndex) { FLASH_COLORS[0] }
                         flashColor[0] = c[0]
                         flashColor[1] = c[1]
                         flashColor[2] = c[2]
@@ -190,7 +195,8 @@ class StormCloud(
         layer: Int? = null,
         subIndex: Int? = null,
         totalLayers: Int = 5,
-        isFullCloudMode: Boolean = false
+        isFullCloudMode: Boolean = false,
+        verticalT: Float? = null
     ) {
         val safeTotalLayers = if (totalLayers > 1) totalLayers else 5
         val l = (layer ?: Random.nextInt(safeTotalLayers)).coerceIn(0, safeTotalLayers - 1)
@@ -215,22 +221,30 @@ class StormCloud(
         positionX = startX
         speedFactor = Random.nextFloat() * 0.4f + 0.8f // Random speed factor between 0.8 and 1.2
 
-        // Scale: proportional to layer with natural jitter.
-        // In full cloud mode, cloud size is capped at 75% of the general maximum
+        this.isFullCloudMode = isFullCloudMode
+
+        // Scale: in full cloud mode, all clouds are large (maxScale down to 15% smaller, independent of Y/layer).
+        // In landscape mode, scale is proportional to layer with natural jitter.
         val scaleMultiplier = if (isFullCloudMode) 0.75f else 1.0f
         val minScale = 0.43125f * scaleMultiplier
         val maxScale = 1.40625f * scaleMultiplier
-        val nominalScale = minScale + (maxScale - minScale) * t
-        val scaleJitter = (Random.nextFloat() * 0.05f - 0.025f) * scaleMultiplier
-        baseScale = (nominalScale + scaleJitter).coerceIn(minScale, maxScale)
+        baseScale = if (isFullCloudMode) {
+            maxScale * (1.0f - Random.nextFloat() * 0.15f)
+        } else {
+            val nominalScale = minScale + (maxScale - minScale) * t
+            val scaleJitter = (Random.nextFloat() * 0.05f - 0.025f) * scaleMultiplier
+            (nominalScale + scaleJitter).coerceIn(minScale, maxScale)
+        }
         scale = baseScale
 
         // Vertical position Y: bottom (horizon, Y = 0.20) climbing to top (Y = 0.82)
-        // In full cloud mode, appearance area expands from top half to the entire screen
-        val minY = if (isFullCloudMode) -0.75f else 0.20f
-        val maxY = if (isFullCloudMode) 0.75f else 0.82f
-        val nominalY = minY + (maxY - minY) * t
-        val yJitter = Random.nextFloat() * 0.06f - 0.03f
+        // In full cloud mode, distribute clouds uniformly across the full screen height [-0.80, 0.80]
+        // instead of clustering on the 3 discrete depth layers.
+        val minY = if (isFullCloudMode) -0.80f else 0.20f
+        val maxY = if (isFullCloudMode) 0.80f else 0.82f
+        val effectiveYT = if (isFullCloudMode) (verticalT ?: t).coerceIn(0f, 1f) else t
+        val nominalY = minY + (maxY - minY) * effectiveYT
+        val yJitter = if (isFullCloudMode) Random.nextFloat() * 0.10f - 0.05f else Random.nextFloat() * 0.06f - 0.03f
         positionY = if (isFullCloudMode) {
             (nominalY + yJitter).coerceIn(-0.85f, 0.85f)
         } else {
@@ -267,7 +281,7 @@ class StormCloud(
         pulseTime = Random.nextFloat() * 10f
         onlyGrows = Random.nextBoolean()
 
-        val halfWidth = scale * 2.4f * aspectStretch
+        val halfWidth = maxOf(scale, baseScale) * 2.4f * aspectStretch + 0.05f
         val driftInfluence = (1.0f - (kotlin.math.abs(windSpeed) / 0.1f)).coerceIn(0f, 1f)
         val netSpeed = windSpeed + (driftSpeed * driftInfluence)
         positionX = if (netSpeed >= 0f) {

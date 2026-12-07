@@ -28,4 +28,5 @@ interface ConfigProvider {
     fun getBgBrightness(): Int
     fun isSunnyGyroEnabled(): Boolean = true
     fun getActiveEffect(): Int = 0
+    fun getCustomBgVersion(): Int = 0
 }

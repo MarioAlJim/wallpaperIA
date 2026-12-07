@@ -196,21 +196,21 @@ class Lightning(
         when (borderType) {
             0 -> { // Top border
                 rotationAngle = kotlin.random.Random.nextFloat() * 30f - 15f // -15 to +15 degrees
-                val rad = Math.toRadians(rotationAngle.toDouble()).toFloat()
+                val rad = rotationAngle * DEG_TO_RAD_F
                 scaleY = ((1.0f - touchY) / kotlin.math.cos(rad)).coerceIn(minHeight, maxHeight)
                 startX = touchX - scaleY * kotlin.math.sin(rad)
                 startY = 1.0f
             }
             1 -> { // Left border
                 rotationAngle = kotlin.random.Random.nextFloat() * 15f + 10f // +10 to +25 degrees (shoots down-right)
-                val rad = Math.toRadians(rotationAngle.toDouble()).toFloat()
+                val rad = rotationAngle * DEG_TO_RAD_F
                 scaleY = ((touchX + aspectRatio) / kotlin.math.sin(rad)).coerceIn(minHeight, maxHeight)
                 startY = (touchY + scaleY * kotlin.math.cos(rad)).coerceIn(0.3f, 1.0f)
                 startX = -aspectRatio
             }
             else -> { // Right border
                 rotationAngle = -(kotlin.random.Random.nextFloat() * 15f + 10f) // -10 to -25 degrees (shoots down-left)
-                val rad = Math.toRadians(rotationAngle.toDouble()).toFloat()
+                val rad = rotationAngle * DEG_TO_RAD_F
                 scaleY = ((touchX - aspectRatio) / kotlin.math.sin(rad)).coerceIn(minHeight, maxHeight)
                 startY = (touchY + scaleY * kotlin.math.cos(rad)).coerceIn(0.3f, 1.0f)
                 startX = aspectRatio
@@ -293,6 +293,7 @@ class Lightning(
     }
 
     companion object {
+        private const val DEG_TO_RAD_F = (Math.PI / 180.0).toFloat()
         private var nextTextureIndex = 0
 
         @Synchronized

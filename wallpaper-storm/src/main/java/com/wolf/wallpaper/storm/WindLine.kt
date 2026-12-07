@@ -19,7 +19,7 @@ class WindLine(
 
     override fun update(deltaTime: Float) {
         if (!isActive) return
-        
+
         lifetime += deltaTime
         if (lifetime >= maxLifetime) {
             isActive = false
@@ -46,11 +46,11 @@ class WindLine(
 
     fun reset(aspectRatio: Float, windAngle: Float, windIntensity: Int) {
         z = Random.nextFloat() * 0.8f + 0.2f // depth layer 0.2 to 1.0
-        
-        // Spawn scattered vertically on screen, mostly in top 2/3 where nubes/rain start
+
+        // Spawn scattered vertically on screen, mostly in top 2/3 where clouds/rain start
         positionY = Random.nextFloat() * 1.5f - 0.5f // from -0.5 to 1.0
-        
-        val angleRad = Math.toRadians(windAngle.toDouble()).toFloat()
+
+        val angleRad = windAngle * DEG_TO_RAD_F
         // Direction of wind: lines are horizontal but slightly tilted following wind angle
         dirX = kotlin.math.sin(angleRad)
         dirY = -kotlin.math.cos(angleRad)
@@ -90,5 +90,9 @@ class WindLine(
         alphaMultiplier = 0.25f + Random.nextFloat() * 0.35f // subtle semi-transparent line
         isActive = true
         length = 0f
+    }
+
+    companion object {
+        private const val DEG_TO_RAD_F = (Math.PI / 180.0).toFloat()
     }
 }

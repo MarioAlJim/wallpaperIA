@@ -313,7 +313,7 @@ class TutorialOverlay(private val activity: Activity) {
         card.visibility = View.VISIBLE
     }
 
-    private fun finish() {
+    fun finish() {
         val container = overlayContainer ?: return
         rootContent.removeView(container)
         overlayContainer = null

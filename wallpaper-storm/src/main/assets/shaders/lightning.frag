@@ -17,6 +17,9 @@ void main() {
             discard;
         }
         vec4 texColor = texture(uTexture, vTexCoord);
+        if (texColor.a > 0.001) {
+            texColor.rgb /= texColor.a;
+        }
         fragColor = vec4(texColor.rgb * uLightningColor.rgb, texColor.a * uFlashIntensity * uLightningColor.a);
     } else {
         fragColor = vec4(uLightningColor.rgb, uFlashIntensity * uLightningColor.a);

@@ -1,16 +1,19 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.Wallpaper" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/purple_200</item>
-        <item name="colorPrimaryVariant">@color/purple_700</item>
-        <item name="colorOnPrimary">@color/black</item>
-        <!-- Secondary brand color. -->
-        <item name="colorSecondary">@color/teal_200</item>
-        <item name="colorSecondaryVariant">@color/teal_200</item>
-        <item name="colorOnSecondary">@color/black</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
-        <!-- Customize your theme here. -->
+    <!-- Base application theme (dark). Header lives inside activity_settings.xml, so NoActionBar. -->
+    <style name="Theme.Wallpaper" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/settings_accent</item>
+        <item name="colorPrimaryVariant">@color/settings_accent_text</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/settings_accent</item>
+        <item name="colorSecondaryVariant">@color/settings_accent_text</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="android:windowBackground">@color/settings_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorSurfaceContainerHighest">@color/settings_chip_bg_inactive</item>
+        <item name="colorOutline">@color/settings_text_muted</item>
+        <item name="colorOnSurfaceVariant">@color/settings_text_secondary</item>
+        <item name="colorPrimaryContainer">@color/settings_chip_bg_active</item>
+        <item name="materialSwitchStyle">@style/Widget.Wallpaper.MaterialSwitch</item>
     </style>
 </resources>

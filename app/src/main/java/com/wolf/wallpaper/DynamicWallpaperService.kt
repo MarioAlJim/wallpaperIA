@@ -9,7 +9,14 @@ import android.hardware.SensorManager
 import android.service.wallpaper.WallpaperService
 import android.view.MotionEvent
 import android.view.SurfaceHolder
+import android.hardware.display.DisplayManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.Display
+import android.view.Surface
 import com.wolf.wallpaper.core.ConfigManager
+import com.wolf.wallpaper.core.FramePacing
 import com.wolf.wallpaper.core.GLRenderThread
 import com.wolf.wallpaper.core.GLRenderer
 import com.wolf.wallpaper.storm.SceneManager
@@ -48,6 +55,41 @@ class DynamicWallpaperService : WallpaperService() {
 
             sensorManager = applicationContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
             accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+
+            displayManager = applicationContext.getSystemService(DisplayManager::class.java)
+            displayManager?.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+        }
+
+        // Adaptive-refresh displays (60/90/120 Hz, LTPO) change rate at runtime: keep the render
+        // thread's vsync period current so FramePacing can let vsync pace the frames.
+        private var displayManager: DisplayManager? = null
+        private val displayListener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) {}
+            override fun onDisplayRemoved(displayId: Int) {}
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId == Display.DEFAULT_DISPLAY) applyFramePacing()
+            }
+        }
+
+        /**
+         * Tells the system the rate this wallpaper draws at (Surface.setFrameRate, API 30+) so an
+         * adaptive display picks a matching rate, and tells the render thread the display's real
+         * refresh rate (see FramePacing).
+         */
+        private fun applyFramePacing() {
+            val renderer = currentRenderer
+            if (renderer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                try {
+                    val surface = currentHolder?.surface
+                    if (surface != null && surface.isValid) {
+                        val fps = 1_000_000_000f / renderer.targetFrameIntervalNanos()
+                        surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+                    }
+                } catch (e: Exception) {
+                    // Some surfaces reject frame-rate hints; pacing still works without it.
+                }
+            }
+            renderThread?.setDisplayRefreshRate(FramePacing.currentRefreshRateHz(applicationContext))
         }
 
         private var isDragging = false
@@ -102,12 +144,17 @@ class DynamicWallpaperService : WallpaperService() {
             applicationContext.getSharedPreferences(ConfigManager.PREFS_NAME, MODE_PRIVATE)
                 .unregisterOnSharedPreferenceChangeListener(this)
             sensorManager?.unregisterListener(this)
+            displayManager?.unregisterDisplayListener(displayListener)
             stopRenderThread()
+            if (::configManager.isInitialized) {
+                configManager.release()
+            }
         }
 
         override fun onVisibilityChanged(visible: Boolean) {
             super.onVisibilityChanged(visible)
             renderThread?.setVisible(visible)
+            if (visible) applyFramePacing()
             updateSensorListener()
         }
 
@@ -160,6 +207,7 @@ class DynamicWallpaperService : WallpaperService() {
                 }
                 start()
             }
+            applyFramePacing()
         }
 
         private fun stopRenderThread() {

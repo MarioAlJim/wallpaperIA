@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="storm_bg_brightness_title">Brillo global</string>
     <string name="storm_bg_brightness_desc">Ajusta el brillo base de la escena y las nubes (aumentará con los relámpagos).</string>
@@ -6,7 +6,6 @@
         <item>Muy oscuro</item>
         <item>Oscuro</item>
         <item>Normal</item>
-        <item>Claro</item>
     </string-array>
     <string name="storm_phase_duration_title">Duración de fases</string>
     <string name="storm_phase_duration_desc">Altera qué tanto dura una configuración tranquila, media y caótica.</string>
@@ -17,20 +16,8 @@
     </string-array>
     <string name="act_auto">Auto</string>
     <string name="act_claro">Claro</string>
-    <string name="act_da_y_noche">Día y Noche</string>
-    <string name="act_efecto_de_clima">Efecto de Clima</string>
-    <string name="act_establecer_fondo_de_pantalla">Establecer Fondo de Pantalla</string>
     <string name="act_oscuro">Oscuro</string>
-    <string name="act_tormenta">Tormenta</string>
     <string name="app_name">Weather Live Wallpaper</string>
-    <string name="cloud_density_label">Densidad de Nubes</string>
-    <string name="color_ajuste_manual_rgb">Ajuste Manual (RGB)</string>
-    <string name="color_b_255">B: 255</string>
-    <string name="color_cdigo_hexadecimal">Código Hexadecimal</string>
-    <string name="color_g_255">G: 255</string>
-    <string name="color_paleta_rpida">Paleta Rápida</string>
-    <string name="color_r_255">R: 255</string>
-    <string name="color_seleccionar_color">Seleccionar Color</string>
     <string name="lightning_color_label">Color de los Rayos</string>
     <string name="lightning_duration_label">Duración de los Rayos</string>
     <string name="lightning_frequency_label">Frecuencia de Rayos</string>
@@ -39,7 +26,6 @@
     <string name="rain_speed_label">Velocidad de la Lluvia</string>
     <string name="settings_title">Configuración de Fondo Animado</string>
     <string name="settings_title_storm">Configuración de Tormenta</string>
-    <string name="settings_title_sunny">Configuración de Día y Noche</string>
     <string name="storm_5_nubes">5 nubes</string>
     <string name="storm_activa_o_desactiva_los_destellos_y">Activa o desactiva los destellos y la iluminación interna de las nubes.</string>
     <string name="storm_activa_o_desactiva_los_destellos_y_1">Activa o desactiva los destellos y la iluminación en pantalla completa producidos por los rayos.</string>
@@ -48,7 +34,6 @@
     <string name="storm_ajusta_la_cantidad_y_frecuencia_de">Ajusta la cantidad y frecuencia de las líneas de viento.</string>
     <string name="storm_ajusta_la_velocidad_del_efecto_de_r">Ajusta la velocidad del efecto de respiración de tamaño y transiciones de opacidad en las nubes (0% para desactivar).</string>
     <string name="storm_ajusta_qu_tan_rpido_caen_las_gotas">Ajusta qué tan rápido caen las gotas en su trayectoria descendente.</string>
-    <string name="storm_alterna_ciclos_de_calma_y_rfagas_de">Alterna ciclos de calma y ráfagas de viento y rayos</string>
     <string name="storm_cantidad_de_nubes">Cantidad de Nubes</string>
     <string name="storm_cargando">Cargando...</string>
     <string name="storm_color_de_destellos_en_nubes">Color de Destellos en Nubes</string>
@@ -86,13 +71,8 @@
     <string name="storm_respiracin_y_opacidad">Respiración y Opacidad</string>
     <string name="storm_seleccionar_imagen_de_la_galera">Seleccionar Imagen de la Galería</string>
     <string name="storm_tamao_de_las_gotas_en_pantalla">Tamaño de las Gotas en Pantalla</string>
-    <string name="storm_tormenta_variable_ciclos">Tormenta Variable (Ciclos)</string>
     <string name="help_button_description">Ayuda sobre esta configuración</string>
     <string name="storm_help_dialog_title">Guía de Modo Tormenta</string>
-    <string name="storm_help_dialog_message">"&lt;b&gt;Tormenta Variable&lt;/b&gt;&lt;br/&gt;Activa ciclos automáticos que alternan calma y ráfagas de tormenta. Mientras está activa, bloquea los controles manuales de nubes, viento, lluvia y rayos porque ella misma los va variando.&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Brillo Global&lt;/b&gt;&lt;br/&gt;Ajusta el brillo base de toda la escena y las nubes. En niveles bajos se atenúa la oscuridad ambiental y se ilumina intensamente al caer relámpagos.&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Nubes y Viento&lt;/b&gt;&lt;br/&gt;Controla cuántas nubes hay en pantalla, su velocidad de movimiento (dinámica) y la dirección/intensidad del viento. El viento también arrastra las líneas de viento visibles y afecta el ángulo de caída de la lluvia.&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Lluvia&lt;/b&gt;&lt;br/&gt;Define qué tan intensa y rápida cae la lluvia, su color, si nace desde las nubes o desde los bordes de la pantalla, y el tamaño de las gotas que salpican sobre el propio cristal de la pantalla.&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Rayos&lt;/b&gt;&lt;br/&gt;Ajusta la frecuencia y duración de los relámpagos, su color, si aparecen desde nubes o bordes, y si producen destellos de luz sobre las nubes o iluminan toda la pantalla.&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Fondo&lt;/b&gt;&lt;br/&gt;Elige la imagen o color que se ve detrás de la escena de tormenta (paisaje, negro liso o una foto personalizada). Este fondo es el lienzo sobre el que se dibujan nubes, lluvia y rayos."</string>
-    <string name="sunny_help_dialog_title">Guía de Modo Día y Noche</string>
-    <string name="sunny_help_dialog_message">"&lt;b&gt;Modo de Tiempo&lt;/b&gt;&lt;br/&gt;Elige si el fondo muestra solo de Día, solo de Noche, un ciclo Combinado que alterna entre ambos, o el Reloj en tiempo real (usa la hora de tu dispositivo). Esta elección determina qué otras secciones están activas.&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Ajuste de Entorno&lt;/b&gt;&lt;br/&gt;Controla la densidad de nubes diurnas, el fondo de paisaje (o silueta minimalista/imagen propia) y el efecto de inclinación 3D con el giroscopio.&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Configuración del Sol&lt;/b&gt;&lt;br/&gt;Define el tamaño y pulso del sol, el tema de color del cielo (degradado personalizable), la trayectoria y velocidad de movimiento del sol, y los rayos de luz (god rays).&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Configuración de Luna y Estrellas&lt;/b&gt;&lt;br/&gt;Ajusta la fase lunar, el brillo/estrellas del cielo nocturno y la nebulosa de fondo (intensidad y color).&lt;br/&gt;&lt;br/&gt;&lt;b&gt;Combinado&lt;/b&gt;&lt;br/&gt;Solo aplica en modo Combinado o Reloj: define la velocidad del ciclo día/noche y la trayectoria compartida del sol y la luna a medida que se alternan."</string>
-    <string name="summary_active">Activo</string>
     <string name="summary_active_cycle">Ciclo Activo</string>
     <string name="summary_active_with_val">Activo (%1$s)</string>
     <string name="summary_background_format">"Fondo: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt;"</string>
@@ -104,50 +84,14 @@
     <string name="summary_cloud_overcast">Cielo Cubierto</string>
     <string name="summary_cloud_very_cloudy">Muy nublado</string>
     <string name="summary_clouds_wind_format">"Nubes: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Viento: &lt;font color='%1$s'&gt;%3$s (%4$s)&lt;/font&gt;"</string>
-    <string name="summary_combined_phase_auto">Automática</string>
-    <string name="summary_density_high">Alto</string>
-    <string name="summary_density_low">Poco</string>
-    <string name="summary_density_medium">Medio</string>
-    <string name="summary_density_very_high">Muy Alto</string>
     <string name="summary_inactive">Inactivo</string>
     <string name="summary_lightning_format">"Frecuencia: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Destellos: &lt;font color='%1$s'&gt;%3$s&lt;/font&gt;"</string>
-    <string name="summary_no">No</string>
     <string name="summary_rain_drizzle">Llovizna</string>
     <string name="summary_rain_format">"Densidad: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Velocidad: &lt;font color='%1$s'&gt;%3$s&lt;/font&gt; • Color: &lt;font color='%1$s'&gt;%4$s&lt;/font&gt;"</string>
     <string name="summary_rain_heavy">Lluvia fuerte</string>
     <string name="summary_rain_medium">Lluvia media</string>
     <string name="summary_rain_none">Sin lluvia</string>
     <string name="summary_rain_torrential">Torrencial</string>
-    <string name="summary_shooting_stars_active">Sí (%1$s)</string>
-    <string name="summary_shooting_stars_frequent">Frecuentes</string>
-    <string name="summary_size_large">Grande</string>
-    <string name="summary_size_large_fem">Grande</string>
-    <string name="summary_size_medium">Mediano</string>
-    <string name="summary_size_medium_fem">Mediana</string>
-    <string name="summary_size_small">Pequeño</string>
-    <string name="summary_size_small_fem">Pequeña</string>
-    <string name="summary_speed_fast">Rápido</string>
-    <string name="summary_speed_normal">Normal</string>
-    <string name="summary_speed_very_fast">Muy rápido</string>
-    <string name="summary_speed_very_slow">Muy lento</string>
-    <string name="summary_star_random">Aleatorio</string>
-    <string name="summary_star_static">Estático</string>
-    <string name="summary_stars_few">Pocas</string>
-    <string name="summary_stars_full_sky">Cielo Estrellado</string>
-    <string name="summary_stars_many">Mucho</string>
-    <string name="summary_stars_medium">Medio</string>
-    <string name="summary_sun_l2r">Izquierda a Derecha</string>
-    <string name="summary_sun_r2l">Derecha a Izquierda</string>
-    <string name="summary_sun_random">Aleatorio</string>
-    <string name="summary_sun_static">Estático</string>
-    <string name="summary_sunny_combined_format">"Ciclo: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Sol: &lt;font color='%1$s'&gt;%3$s&lt;/font&gt; • Luna: &lt;font color='%1$s'&gt;%4$s (%5$s)&lt;/font&gt;&lt;br/&gt;Estrellas: &lt;font color='%1$s'&gt;%6$s (%7$s)&lt;/font&gt; • Trayecto: &lt;font color='%1$s'&gt;%8$s&lt;/font&gt;"</string>
-    <string name="summary_sunny_env_format">"Nubes: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Fondo: &lt;font color='%1$s'&gt;%3$s&lt;/font&gt; • Giroscopio: &lt;font color='%1$s'&gt;%4$s&lt;/font&gt;"</string>
-    <string name="summary_sunny_moon_format">"Fase: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Estrellas: &lt;font color='%1$s'&gt;%3$s (%4$s)&lt;/font&gt; • Modo: &lt;font color='%1$s'&gt;%5$s&lt;/font&gt;&lt;br/&gt;Fugaces: &lt;font color='%1$s'&gt;%6$s&lt;/font&gt; • Luciérnagas: &lt;font color='%1$s'&gt;%7$s&lt;/font&gt;"</string>
-    <string name="summary_sunny_sun_format">"Tema: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Sol: &lt;font color='%1$s'&gt;%3$s&lt;/font&gt;&lt;br/&gt;Rayos: &lt;font color='%1$s'&gt;%4$s&lt;/font&gt; • Destellos: &lt;font color='%1$s'&gt;%5$s&lt;/font&gt;"</string>
-    <string name="summary_theme_custom">Personalizado</string>
-    <string name="summary_theme_dusk">Anochecer</string>
-    <string name="summary_theme_noon">Mediodía</string>
-    <string name="summary_theme_sunset">Atardecer</string>
     <string name="summary_wind_calm">Calma</string>
     <string name="summary_wind_fast">Rápido</string>
     <string name="summary_wind_left">Izquierda</string>
@@ -156,105 +100,8 @@
     <string name="summary_wind_right">Derecha</string>
     <string name="summary_wind_slow">Lento</string>
     <string name="summary_wind_very_fast">Muy rápido</string>
-    <string name="summary_yes">Sí</string>
-    <string name="sunny_aade_reflejos_dinmicos_que_se_mueve">Añade reflejos dinámicos que se mueven en dirección opuesta al sol cuando deslizas el launcher.</string>
-    <string name="sunny_ajusta_la_densidad_de_nubes_en_el_c">Ajusta la densidad de nubes en el cielo (Poco, Medio, Alto o Muy Alto).</string>
-    <string name="sunny_ajuste_de_entorno">Ajuste de Entorno</string>
-    <string name="sunny_al_tocar_el_disco_solar_se_genera_u">Al tocar el disco solar se genera una pulsación de brillo y un estallido de partículas.</string>
-    <string name="sunny_aleatorio">Aleatorio</string>
-    <string name="sunny_alto">Alto</string>
-    <string name="sunny_anochecer">Anochecer</string>
-    <string name="sunny_atardecer">Atardecer</string>
-    <string name="sunny_avanzar_fase_con_cada_ciclo">Avanzar fase con cada ciclo</string>
-    <string name="sunny_azul">Azul</string>
-    <string name="sunny_blanco">Blanco</string>
-    <string name="sunny_borde_der">Borde Der.</string>
-    <string name="sunny_borde_izq">Borde Izq.</string>
-    <string name="sunny_catico">Caótico</string>
-    <string name="sunny_celeste">Celeste</string>
-    <string name="sunny_centro">Centro</string>
-    <string name="sunny_ciclo_danoche">Ciclo Día/Noche</string>
-    <string name="sunny_clido">Cálido</string>
-    <string name="sunny_color_de_estrellas">Color de Estrellas</string>
-    <string name="sunny_colores_del_degradado">Colores del Degradado</string>
-    <string name="sunny_combinado">Automática</string>
-    <string name="sunny_reloj_tiempo_real">Reloj</string>
-    <string name="sunny_modo_reloj_switch">Modo Reloj</string>
-    <string name="sunny_modo_reloj_switch_desc">Sincroniza el cielo y la iluminación con la hora real de tu dispositivo.</string>
-    <string name="sunny_modo_reloj_summary_text">Hora real</string>
-    <string name="sunny_configuracin_de_luna_y_estrellas">Configuración de Luna y Estrellas</string>
-    <string name="sunny_configuracin_de_transicin">Configuración de Transición</string>
-    <string name="sunny_configuracin_del_sol">Configuración del Sol</string>
-    <string name="sunny_crecientencncava">Creciente\nCóncava</string>
-    <string name="sunny_crecientenconvexa">Creciente\nConvexa</string>
-    <string name="sunny_cuartoncreciente">Cuarto\nCreciente</string>
-    <string name="sunny_cuartonmenguante">Cuarto\nMenguante</string>
-    <string name="sunny_da">Día</string>
-    <string name="sunny_densidad_de_estrellas">Densidad de Estrellas</string>
-    <string name="sunny_densidad_de_estrellas_fugaces">Densidad de Estrellas Fugaces</string>
-    <string name="sunny_der_a_izq">Der. a Izq.</string>
-    <string name="sunny_destellos_de_lente_lens_flare">Destellos de Lente (Lens Flare)</string>
-    <string name="sunny_efecto_de_inclinacin_3d_giroscopio">Efecto de Inclinación 3D (Giroscopio)</string>
-    <string name="sunny_efectos_visuales_avanzados_sol_bajo">Efectos Visuales Avanzados (Sol Bajo)</string>
-    <string name="sunny_elegir_imagen_de_galera">Elegir Imagen de Galería</string>
-    <string name="sunny_estrellas_fugaces">Estrellas Fugaces</string>
-    <string name="sunny_esttico">Estático</string>
-    <string name="sunny_fase_de_la_luna">Fase de la Luna</string>
-    <string name="sunny_fase_lunar">Fase Lunar</string>
-    <string name="sunny_fondo_silueta_minimalista">Fondo Silueta Minimalista</string>
-    <string name="sunny_genera_haces_de_luz_desde_detrs_del">Genera haces de luz desde detrás del fondo y las nubes cuando el sol está bajo.</string>
-    <string name="sunny_haces_de_luz_god_rays">Haces de Luz (God Rays)</string>
-    <string name="sunny_inferior">Inferior</string>
-    <string name="sunny_intensidad_de_destellos">Intensidad de Destellos</string>
-    <string name="sunny_aberracion_cromatica">Aberración Cromática</string>
-    <string name="sunny_aberracion_cromatica_desc">Añade franjas de arcoíris sutiles en los bordes de los destellos.</string>
-    <string name="sunny_rainbow_always">Arcoíris siempre visible</string>
-    <string name="sunny_rainbow_always_desc">Fuerza a que el arcoíris aparezca de forma permanente en el cielo de día.</string>
-    <string name="sunny_intensidad_de_rayos">Intensidad de Rayos</string>
-    <string name="sunny_izq_a_der">Izq. a Der.</string>
-    <string name="sunny_la_luna_pasa_a_la_siguiente_fase_ca">La luna pasa a la siguiente fase cada vez que se completa un ciclo de día y noche; la selección manual de abajo queda desactivada.</string>
-    <string name="sunny_lucirnagas">Luciérnagas</string>
-    <string name="sunny_luna_llena">Luna Llena</string>
-    <string name="sunny_luna_nueva">Luna Nueva</string>
-    <string name="sunny_medio">Medio</string>
-    <string name="sunny_menguantencncava">Menguante\nCóncava</string>
-    <string name="sunny_menguantenconvexa">Menguante\nConvexa</string>
-    <string name="sunny_mixto">Mixto</string>
-    <string name="sunny_modo_de_estrellas">Modo de Estrellas</string>
-    <string name="sunny_modo_de_tiempo">Modo de Tiempo</string>
-    <string name="sunny_muy_alto">Muy Alto</string>
-    <string name="sunny_nebulosa">Nebulosa</string>
-    <string name="sunny_nebulosa_desc">Una mancha cósmica que gira lentamente sobre sí misma, en un punto distinto del cielo cada noche.</string>
-    <string name="sunny_intensidad_de_la_nebulosa">Intensidad de la Nebulosa</string>
-    <string name="sunny_color_de_la_nebulosa">Color de la Nebulosa</string>
-    <string name="sunny_noche">Noche</string>
-    <string name="sunny_personalizado">Personalizado</string>
-    <string name="sunny_poco">Poco</string>
-    <string name="sunny_posicin_de_la_luna_esttica">Posición de la Luna (Estática)</string>
-    <string name="sunny_posicin_del_sol_esttico">Posición del Sol (Estático)</string>
-    <string name="sunny_posicin_horizontal_x">Posición Horizontal (X)</string>
-    <string name="sunny_posicin_vertical_y">Posición Vertical (Y)</string>
-    <string name="sunny_rfaga_solar_al_tocar">Ráfaga Solar al Tocar</string>
-    <string name="sunny_rosa">Rosa</string>
-    <string name="sunny_selecciona_el_tema_de_color_degrada">Selecciona el tema de color degradado para el cielo soleado.</string>
-    <string name="sunny_sup_der">Sup. Der.</string>
-    <string name="sunny_sup_izq">Sup. Izq.</string>
-    <string name="sunny_superior">Superior</string>
-    <string name="sunny_tamao_de_la_luna">Tamaño de la Luna</string>
-    <string name="sunny_tamao_del_sol">Tamaño del Sol</string>
-    <string name="sunny_tema_del_cielo">Tema del Cielo</string>
-    <string name="sunny_trayectoria_de_la_luna">Trayectoria de la Luna</string>
-    <string name="sunny_trayectoria_del_sol_y_la_luna">Trayectoria del Sol y la Luna</string>
-    <string name="sunny_trayectoriamovimiento_del_sol">Trayectoria/Movimiento del Sol</string>
-    <string name="sunny_usa_el_giroscopioacelermetro_para_s">Usa el giroscopio/acelerómetro para simular profundidad moviendo las capas del fondo.</string>
-    <string name="sunny_velocidad_de_movimiento">Velocidad de Movimiento</string>
-    <string name="sunny_velocidad_del_ciclo_danoche">Velocidad del Ciclo Día-Noche</string>
-    <string name="sunny_velocidad_del_pulso">Velocidad del Pulso</string>
-    <string name="sunny_verde">Verde</string>
-    <string name="sunny_x_y">X, Y</string>
     <string name="wallpaper_description">Simulador interactivo de tormenta con nubes animadas, lluvia y rayos procedimentales.</string>
     <string name="wallpaper_label">Weather Live Wallpaper</string>
-    <string name="wind_direction_label">Dirección de la Lluvia</string>
     <string name="wind_intensity_label">Fuerza del Viento</string>
 
     <string-array name="background_modes">
@@ -284,19 +131,6 @@
         <item>8 nubes</item>
         <item>10 nubes</item>
     </string-array>
-    <string-array name="combined_star_density_options">
-        <item>Ninguna</item>
-        <item>Pocas</item>
-        <item>Normal</item>
-        <item>Muchas</item>
-        <item>Lluvia de estrellas</item>
-    </string-array>
-    <string-array name="combined_trajectories">
-        <item>Mismo Sentido (Izquierda a Derecha)</item>
-        <item>Mismo Sentido (Derecha a Izquierda)</item>
-        <item>Sentidos Opuestos (Sol Izq a Der, Luna Der a Izq)</item>
-        <item>Sentidos Opuestos (Sol Der a Izq, Luna Izq a Der)</item>
-    </string-array>
     <string-array name="droplets_size_options">
         <item>Diminutas</item>
         <item>Finas</item>
@@ -310,26 +144,6 @@
         <item>Medio</item>
         <item>Frecuente</item>
         <item>Muy frecuente</item>
-    </string-array>
-    <string-array name="god_rays_intensity_options">
-        <item>Sin rayos</item>
-        <item>Tenue</item>
-        <item>Normal</item>
-        <item>Brillante</item>
-        <item>Resplandor total</item>
-    </string-array>
-    <string-array name="gradient_cycle_speed_options">
-        <item>Muy lento (7 min)</item>
-        <item>Normal (5 min)</item>
-        <item>Rápido (3 min)</item>
-        <item>Muy rápido (1 min)</item>
-    </string-array>
-    <string-array name="lens_flare_intensity_options">
-        <item>Sin destellos</item>
-        <item>Sutil</item>
-        <item>Normal</item>
-        <item>Llamativo</item>
-        <item>Destello total</item>
     </string-array>
     <string-array name="lightning_colors">
         <item>Blanco</item>
@@ -351,37 +165,6 @@
         <item>Bordes Pantalla</item>
         <item>Desde las Nubes</item>
         <item>Ambos</item>
-    </string-array>
-    <string-array name="moon_move_speed_options">
-        <item>Detenida</item>
-        <item>Lenta</item>
-        <item>Normal</item>
-        <item>Rápida</item>
-        <item>Extrema</item>
-    </string-array>
-    <string-array name="moon_phases">
-        <item>Luna Nueva</item>
-        <item>Creciente Cóncava</item>
-        <item>Cuarto Creciente</item>
-        <item>Creciente Convexa</item>
-        <item>Luna Llena</item>
-        <item>Menguante Convexa</item>
-        <item>Cuarto Menguante</item>
-        <item>Menguante Cóncava</item>
-    </string-array>
-    <string-array name="moon_size_options">
-        <item>Mínimo</item>
-        <item>Pequeño</item>
-        <item>Normal</item>
-        <item>Grande</item>
-        <item>Gigante</item>
-    </string-array>
-    <string-array name="night_cloud_density_options">
-        <item>Mínima</item>
-        <item>Pequeña</item>
-        <item>Normal</item>
-        <item>Grande</item>
-        <item>Gigante</item>
     </string-array>
     <string-array name="rain_colors">
         <item>Azul</item>
@@ -407,60 +190,6 @@
         <item>Baja</item>
         <item>Media</item>
         <item>Rápida</item>
-    </string-array>
-    <string-array name="shooting_star_density_options">
-        <item>Sin estrellas</item>
-        <item>Pocas</item>
-        <item>Normal</item>
-        <item>Muchas</item>
-        <item>Cielo lleno</item>
-    </string-array>
-    <string-array name="star_color_index">
-        <item>Blanco</item>
-        <item>Azul</item>
-        <item>Cálido</item>
-        <item>Rosa</item>
-        <item>Verde</item>
-        <item>Mixto</item>
-    </string-array>
-    <string-array name="star_density_options">
-        <item>Sin estrellas</item>
-        <item>Pocas</item>
-        <item>Normal</item>
-        <item>Muchas</item>
-        <item>Cielo lleno</item>
-    </string-array>
-    <string-array name="sun_move_speed_options">
-        <item>Detenido</item>
-        <item>Lento</item>
-        <item>Normal</item>
-        <item>Rápido</item>
-        <item>Extremo</item>
-    </string-array>
-    <string-array name="sun_size_options">
-        <item>Mínimo</item>
-        <item>Pequeño</item>
-        <item>Normal</item>
-        <item>Grande</item>
-        <item>Gigante</item>
-    </string-array>
-    <string-array name="sun_speed_options">
-        <item>Estático</item>
-        <item>Lento</item>
-        <item>Normal</item>
-        <item>Rápido</item>
-        <item>Extremo</item>
-    </string-array>
-    <string-array name="sunny_backgrounds">
-        <item>Solo degradado</item>
-        <item>Montañas</item>
-        <item>Valle de Amapolas (Color)</item>
-        <item>Lago y Bosque</item>
-        <item>Valle con Río y Girasoles (Color)</item>
-        <item>Valle de Rosas y Senderos (Color)</item>
-        <item>Valle de Flores (Color)</item>
-        <item>Valle Alpino (Color)</item>
-        <item>Imagen de la Galería</item>
     </string-array>
     <string-array name="wind_directions">
         <item>Izquierda</item>
@@ -498,4 +227,26 @@
     <string name="touch_interaction_disabled">Desactivado</string>
     <string name="color_custom">Personalizado</string>
     <string name="color_custom_action">Elegir color personalizado</string>
+
+    <!-- Vista previa en vivo y Configuración Rápida (estilo Dot) -->
+    <string name="preview_content_description">Vista previa en vivo del fondo de pantalla</string>
+    <string name="quick_settings_title">Configuración rápida</string>
+    <string name="quick_settings_legend">Ajusta lo esencial al instante y pruébalo en vivo</string>
+    <string name="quick_effects_title">Cantidad de efectos</string>
+    <string name="quick_effects_subtitle">Elige un nivel de intensidad para toda la tormenta</string>
+    <string name="quick_brightness_title">Brillo global</string>
+    <string name="quick_storm_variable_title">Tormenta variable</string>
+    <string name="quick_storm_duration_title">Duración de ciclos</string>
+    <string name="quick_interactive_lightning_title">Rayos táctiles</string>
+    <string name="quick_gyro_title">Giroscopio 3D</string>
+    <string name="quick_profile_maximum">Máximo</string>
+    <string name="quick_profile_high">Alto</string>
+    <string name="quick_profile_medium">Medio</string>
+    <string name="quick_profile_low">Bajo</string>
+    <string name="quick_profile_custom">Personalizado</string>
+    <string name="quick_profile_maximum_desc">Tormenta intensa: 10 nubes, lluvia torrencial y todos los efectos</string>
+    <string name="quick_profile_high_desc">6 nubes, lluvia fuerte, rayos frecuentes y gotas en pantalla</string>
+    <string name="quick_profile_medium_desc">4 nubes, lluvia media, rayos moderados y brisa suave</string>
+    <string name="quick_profile_low_desc">2 nubes, llovizna ligera y consumo mínimo de batería</string>
+    <string name="quick_profile_custom_desc">Ajuste manual personalizado</string>
 </resources>

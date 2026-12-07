@@ -47,6 +47,10 @@ object GLRenderUtils {
 
         val linkStatus = IntArray(1)
         GLES30.glGetProgramiv(program, GLES30.GL_LINK_STATUS, linkStatus, 0)
+        GLES30.glDetachShader(program, vertexShader)
+        GLES30.glDetachShader(program, fragmentShader)
+        GLES30.glDeleteShader(vertexShader)
+        GLES30.glDeleteShader(fragmentShader)
         if (linkStatus[0] == 0) {
             val log = GLES30.glGetProgramInfoLog(program)
             GLES30.glDeleteProgram(program)
@@ -58,6 +62,7 @@ object GLRenderUtils {
     /**
      * Loads a texture from assets. When [maxSize] > 0, the bitmap is downsampled
      * (via inSampleSize, then an exact scale pass) so its largest dimension does not exceed it.
+     * Returns 0 if the texture could not be allocated or decoded.
      */
     fun loadTexture(context: Context, assetPath: String, maxSize: Int = 0): Int {
         val textureIds = IntArray(1)
@@ -66,63 +71,38 @@ object GLRenderUtils {
             return 0
         }
 
+        var bitmap: Bitmap? = null
         try {
-            var bitmap: Bitmap? = null
-            if (maxSize > 0) {
-                val boundsOpts = BitmapFactory.Options().apply {
-                    inJustDecodeBounds = true
-                    inScaled = false
-                }
-                context.assets.open(assetPath).use { stream ->
-                    BitmapFactory.decodeStream(stream, null, boundsOpts)
-                }
-                val origW = boundsOpts.outWidth
-                val origH = boundsOpts.outHeight
-                var sampleSize = 1
-                while (origW / (sampleSize * 2) >= maxSize && origH / (sampleSize * 2) >= maxSize) {
-                    sampleSize *= 2
-                }
-                val decodeOpts = BitmapFactory.Options().apply {
-                    inScaled = false
-                    inSampleSize = sampleSize
-                }
-                context.assets.open(assetPath).use { stream ->
-                    bitmap = BitmapFactory.decodeStream(stream, null, decodeOpts)
-                }
-                bitmap?.let { bmp ->
-                    val maxDim = maxOf(bmp.width, bmp.height)
-                    if (maxDim > maxSize) {
-                        val scale = maxSize.toFloat() / maxDim
-                        val newW = (bmp.width * scale).toInt().coerceAtLeast(1)
-                        val newH = (bmp.height * scale).toInt().coerceAtLeast(1)
-                        val scaled = Bitmap.createScaledBitmap(bmp, newW, newH, true)
-                        bmp.recycle()
-                        bitmap = scaled
+            bitmap = decodeAndScaleBitmap(
+                decodeBounds = { opts ->
+                    context.assets.open(assetPath).use { stream ->
+                        BitmapFactory.decodeStream(stream, null, opts)
                     }
-                }
-            } else {
-                val options = BitmapFactory.Options().apply {
-                    inScaled = false
-                }
-                context.assets.open(assetPath).use { stream ->
-                    bitmap = BitmapFactory.decodeStream(stream, null, options)
-                }
+                },
+                decodeBitmap = { opts ->
+                    context.assets.open(assetPath).use { stream ->
+                        BitmapFactory.decodeStream(stream, null, opts)
+                    }
+                },
+                maxSize = maxSize
+            )
+            if (bitmap == null) {
+                GLES30.glDeleteTextures(1, textureIds, 0)
+                return 0
             }
-            bitmap?.let { bmp ->
-                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureIds[0])
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR)
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
-                GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bmp, 0)
-                GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
-                bmp.recycle()
-            }
+            bindBackgroundTexture(textureIds[0], bitmap)
+            bitmap = null // recycled by bindBackgroundTexture
+            return textureIds[0]
         } catch (e: IOException) {
             GLES30.glDeleteTextures(1, textureIds, 0)
             throw RuntimeException("Could not load texture from asset: $assetPath", e)
+        } catch (e: OutOfMemoryError) {
+            GLES30.glDeleteTextures(1, textureIds, 0)
+            e.printStackTrace()
+            return 0
+        } finally {
+            bitmap?.let { if (!it.isRecycled) it.recycle() }
         }
-        return textureIds[0]
     }
 
     // Background assets are typically much larger than any phone screen; capping and
@@ -140,26 +120,25 @@ object GLRenderUtils {
         GLES30.glGenTextures(1, textureIds, 0)
         if (textureIds[0] == 0) return null
 
+        var bitmap: Bitmap? = null
         return try {
-            val boundsOpts = BitmapFactory.Options().apply {
-                inJustDecodeBounds = true
-                inScaled = false
-            }
-            context.assets.open(assetPath).use { stream ->
-                BitmapFactory.decodeStream(stream, null, boundsOpts)
-            }
-            val sampleSize = computeSampleSize(boundsOpts.outWidth, boundsOpts.outHeight, maxSize)
-            val decodeOpts = BitmapFactory.Options().apply {
-                inScaled = false
-                inSampleSize = sampleSize
-            }
-            val bitmap = context.assets.open(assetPath).use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOpts)
-            }
+            bitmap = decodeAndScaleBitmap(
+                decodeBounds = { opts ->
+                    context.assets.open(assetPath).use { stream ->
+                        BitmapFactory.decodeStream(stream, null, opts)
+                    }
+                },
+                decodeBitmap = { opts ->
+                    context.assets.open(assetPath).use { stream ->
+                        BitmapFactory.decodeStream(stream, null, opts)
+                    }
+                },
+                maxSize = maxSize
+            )
             if (bitmap != null) {
-                val scaled = scaleDownToMax(bitmap, maxSize)
-                val aspectRatio = scaled.width.toFloat() / scaled.height.toFloat()
-                bindBackgroundTexture(textureIds[0], scaled)
+                val aspectRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
+                bindBackgroundTexture(textureIds[0], bitmap)
+                bitmap = null // recycled by bindBackgroundTexture
                 textureIds[0] to aspectRatio
             } else {
                 GLES30.glDeleteTextures(1, textureIds, 0)
@@ -169,6 +148,12 @@ object GLRenderUtils {
             GLES30.glDeleteTextures(1, textureIds, 0)
             e.printStackTrace()
             null
+        } catch (e: OutOfMemoryError) {
+            GLES30.glDeleteTextures(1, textureIds, 0)
+            e.printStackTrace()
+            null
+        } finally {
+            bitmap?.let { if (!it.isRecycled) it.recycle() }
         }
     }
 
@@ -184,22 +169,21 @@ object GLRenderUtils {
         GLES30.glGenTextures(1, textureIds, 0)
         if (textureIds[0] == 0) return null
 
+        var bitmap: Bitmap? = null
         return try {
-            val boundsOpts = BitmapFactory.Options().apply {
-                inJustDecodeBounds = true
-                inScaled = false
-            }
-            BitmapFactory.decodeFile(file.absolutePath, boundsOpts)
-            val sampleSize = computeSampleSize(boundsOpts.outWidth, boundsOpts.outHeight, maxSize)
-            val decodeOpts = BitmapFactory.Options().apply {
-                inScaled = false
-                inSampleSize = sampleSize
-            }
-            val bitmap = BitmapFactory.decodeFile(file.absolutePath, decodeOpts)
+            bitmap = decodeAndScaleBitmap(
+                decodeBounds = { opts ->
+                    BitmapFactory.decodeFile(file.absolutePath, opts)
+                },
+                decodeBitmap = { opts ->
+                    BitmapFactory.decodeFile(file.absolutePath, opts)
+                },
+                maxSize = maxSize
+            )
             if (bitmap != null) {
-                val scaled = scaleDownToMax(bitmap, maxSize)
-                val aspectRatio = scaled.width.toFloat() / scaled.height.toFloat()
-                bindBackgroundTexture(textureIds[0], scaled)
+                val aspectRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
+                bindBackgroundTexture(textureIds[0], bitmap)
+                bitmap = null // recycled by bindBackgroundTexture
                 textureIds[0] to aspectRatio
             } else {
                 GLES30.glDeleteTextures(1, textureIds, 0)
@@ -209,12 +193,66 @@ object GLRenderUtils {
             GLES30.glDeleteTextures(1, textureIds, 0)
             e.printStackTrace()
             null
+        } catch (e: OutOfMemoryError) {
+            GLES30.glDeleteTextures(1, textureIds, 0)
+            e.printStackTrace()
+            null
+        } finally {
+            bitmap?.let { if (!it.isRecycled) it.recycle() }
         }
     }
 
-    private fun computeSampleSize(origW: Int, origH: Int, maxSize: Int): Int {
+    /**
+     * Decodes a bitmap with OOM protection: computes `inSampleSize` against the largest
+     * dimension, retries once with `inSampleSize * 2` on [OutOfMemoryError], and scales
+     * down to [maxSize] if needed.
+     */
+    private inline fun decodeAndScaleBitmap(
+        decodeBounds: (BitmapFactory.Options) -> Unit,
+        decodeBitmap: (BitmapFactory.Options) -> Bitmap?,
+        maxSize: Int
+    ): Bitmap? {
         var sampleSize = 1
-        while (origW / (sampleSize * 2) >= maxSize && origH / (sampleSize * 2) >= maxSize) {
+        if (maxSize > 0) {
+            val boundsOpts = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+                inScaled = false
+            }
+            decodeBounds(boundsOpts)
+            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) {
+                return null
+            }
+            sampleSize = computeSampleSize(boundsOpts.outWidth, boundsOpts.outHeight, maxSize)
+        }
+
+        val decodeOpts = BitmapFactory.Options().apply {
+            inScaled = false
+            inSampleSize = sampleSize
+        }
+
+        var decoded: Bitmap? = try {
+            decodeBitmap(decodeOpts)
+        } catch (oom: OutOfMemoryError) {
+            decodeOpts.inSampleSize = sampleSize * 2
+            decodeBitmap(decodeOpts)
+        }
+
+        if (decoded != null && maxSize > 0) {
+            try {
+                decoded = scaleDownToMax(decoded, maxSize)
+            } catch (oom: OutOfMemoryError) {
+                if (!decoded.isRecycled) decoded.recycle()
+                throw oom
+            }
+        }
+        return decoded
+    }
+
+    private fun computeSampleSize(origW: Int, origH: Int, maxSize: Int): Int {
+        if (origW <= 0 || origH <= 0 || maxSize <= 0) return 1
+        val maxDim = maxOf(origW, origH)
+        var sampleSize = 1
+        while (maxDim / (sampleSize * 2) >= maxSize) {
             sampleSize *= 2
         }
         return sampleSize

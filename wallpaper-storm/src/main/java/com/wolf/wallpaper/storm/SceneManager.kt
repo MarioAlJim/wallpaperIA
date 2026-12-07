@@ -62,6 +62,8 @@ class SceneManager(
     }
 
     private val clouds = mutableListOf<StormCloud>()
+    private val activeCloudsScratch = mutableListOf<StormCloud>()
+    private val fadingCloudsScratch = mutableListOf<StormCloud>()
     private val rainDrops = mutableListOf<RainDrop>()
     private val rainProjectedXBuffer = FloatArray(MAX_RAIN_DROP_COUNT)
     private val windLines = mutableListOf<WindLine>()
@@ -179,6 +181,11 @@ class SceneManager(
             val slotCenter = -aspectRatio + slotWidth * (subIndex + 0.5f)
             val jitter = (Random.nextFloat() * 0.4f - 0.2f) * slotWidth
             val startX = (slotCenter + jitter).coerceIn(-aspectRatio * 1.1f, aspectRatio * 1.1f)
+            val verticalT = if (isFullCloud) {
+                if (count <= 1) 0.5f else (i + 0.5f) / count.toFloat()
+            } else {
+                null
+            }
             clouds[i].reset(
                 startX,
                 aspectRatio,
@@ -186,8 +193,10 @@ class SceneManager(
                 layer = layer,
                 subIndex = subIndex,
                 totalLayers = NUM_CLOUD_LAYERS,
-                isFullCloudMode = isFullCloud
+                isFullCloudMode = isFullCloud,
+                verticalT = verticalT
             )
+            clouds[i].opacity = 0f
         }
         cloudsNeedSorting = true
         val allowFallback = configProvider.getRainSpawnMode() != 1
@@ -297,7 +306,7 @@ class SceneManager(
                 flashFrequency,
                 flashColorIndex
             )
-            val halfWidth = cloud.scale * CLOUD_WRAP_SCALE_FACTOR * cloud.aspectStretch
+            val halfWidth = maxOf(cloud.scale, cloud.baseScale) * CLOUD_WRAP_SCALE_FACTOR * cloud.aspectStretch + 0.1f
             val maxBound = aspectRatio + halfWidth
             if (cloud.positionX > maxBound || cloud.positionX < -maxBound) {
                 cloud.wrap(aspectRatio, windSpeed, textureCount = getCloudTextureCount())
@@ -309,25 +318,41 @@ class SceneManager(
 
         // 2. Update Rain
         val allowFallback = configProvider.getRainSpawnMode() != 1
-        
-        for (drop in rainDrops) {
+        var projectedBufferReady = false
+        var projectedActiveCount = 0
+
+        for (i in rainDrops.indices) {
+            val drop = rainDrops[i]
             drop.updateVelocity(currentWindAngle, currentRainSpeed)
             drop.update(deltaTime)
             // Check boundaries based on direction of velocity, or if the drop is an empty placeholder ready to check for clouds again
-            val needsReset = drop.positionY < -1.05f || 
+            val needsReset = drop.positionY < -1.05f ||
                 (drop.velocityX < 0f && drop.positionX < -aspectRatio - 0.1f) ||
                 (drop.velocityX > 0f && drop.positionX > aspectRatio + 0.1f) ||
                 (drop.length == 0f && drop.spawnDelay <= 0f)
             if (needsReset) {
-                var activeCount = 0
-                for (otherDrop in rainDrops) {
-                    if (otherDrop !== drop) {
-                        if (activeCount < rainProjectedXBuffer.size) {
-                            rainProjectedXBuffer[activeCount++] = otherDrop.getProjectedX()
+                if (!projectedBufferReady) {
+                    projectedActiveCount = 0
+                    for (otherDrop in rainDrops) {
+                        if (projectedActiveCount < rainProjectedXBuffer.size) {
+                            rainProjectedXBuffer[projectedActiveCount++] = otherDrop.getProjectedX()
                         }
                     }
+                    projectedBufferReady = true
                 }
-                drop.reset(aspectRatio, currentWindAngle, currentRainSpeed, startOnScreen = false, spawnCloud = getSpawnCloudForDrop(), allowFallbackToEdge = allowFallback, existingProjectedX = rainProjectedXBuffer, activeCount = activeCount)
+                drop.reset(
+                    aspectRatio,
+                    currentWindAngle,
+                    currentRainSpeed,
+                    startOnScreen = false,
+                    spawnCloud = getSpawnCloudForDrop(),
+                    allowFallbackToEdge = allowFallback,
+                    existingProjectedX = rainProjectedXBuffer,
+                    activeCount = projectedActiveCount
+                )
+                if (i < rainProjectedXBuffer.size) {
+                    rainProjectedXBuffer[i] = drop.getProjectedX()
+                }
             }
         }
 
@@ -472,7 +497,7 @@ class SceneManager(
         cachedLightningTextureCount?.let { return it }
         val count = if (context == null) 1 else try {
             val files = context.assets.list("lightning") ?: emptyArray()
-            val pngCount = files.count { it.endsWith(".png") }
+            val pngCount = files.count { it.endsWith(".png") || it.endsWith(".webp") }
             if (pngCount > 0) minOf(pngCount, MAX_LIGHTNING_TEXTURES) else 1
         } catch (e: Exception) {
             1
@@ -485,7 +510,7 @@ class SceneManager(
         cachedCloudTextureCount?.let { return it }
         val count = if (context == null) 1 else try {
             val files = context.assets.list("clouds") ?: emptyArray()
-            val pngCount = files.count { it.endsWith(".png") }
+            val pngCount = files.count { it.endsWith(".png") || it.endsWith(".webp") }
             if (pngCount > 0) minOf(pngCount, MAX_CLOUD_TEXTURES) else 1
         } catch (e: Exception) {
             1
@@ -627,14 +652,18 @@ class SceneManager(
         }.coerceIn(0, MAX_CLOUD_COUNT)
         val textureCount = getCloudTextureCount()
         
-        val activeClouds = clouds.filter { !it.isFadingOut }
-        
-        if (activeClouds.size < targetCount) {
-            val fadingOutClouds = clouds.filter { it.isFadingOut }
-            var needed = targetCount - activeClouds.size
-            for (cloud in fadingOutClouds) {
+        activeCloudsScratch.clear()
+        fadingCloudsScratch.clear()
+        for (cloud in clouds) {
+            if (cloud.isFadingOut) fadingCloudsScratch.add(cloud) else activeCloudsScratch.add(cloud)
+        }
+
+        if (activeCloudsScratch.size < targetCount) {
+            var needed = targetCount - activeCloudsScratch.size
+            for (cloud in fadingCloudsScratch) {
                 if (needed > 0) {
                     cloud.isFadingOut = false
+                    activeCloudsScratch.add(cloud)
                     needed--
                 }
             }
@@ -644,21 +673,22 @@ class SceneManager(
                 val cloud = StormCloud(cloudId, 0f, 0f, 0f, 0f, 0f, textureIndex)
                 cloud.opacity = 0f
                 clouds.add(cloud)
+                activeCloudsScratch.add(cloud)
                 needed--
             }
-        } else if (activeClouds.size > targetCount) {
-            var excess = activeClouds.size - targetCount
-            for (i in activeClouds.indices.reversed()) {
+        } else if (activeCloudsScratch.size > targetCount) {
+            var excess = activeCloudsScratch.size - targetCount
+            for (i in activeCloudsScratch.indices.reversed()) {
                 if (excess > 0) {
-                    activeClouds[i].isFadingOut = true
+                    activeCloudsScratch[i].isFadingOut = true
+                    activeCloudsScratch.removeAt(i)
                     excess--
                 }
             }
         }
 
         // Re-assign natural staircase layers to active clouds with priority distribution (allowing multiple clouds per layer)
-        val currentActive = clouds.filter { !it.isFadingOut }
-        val count = currentActive.size
+        val count = activeCloudsScratch.size
         val isFullCloud = (configProvider.getBackgroundIndex() == 0)
         val layerCounts = IntArray(NUM_CLOUD_LAYERS)
         for (i in 0 until count) {
@@ -666,13 +696,13 @@ class SceneManager(
         }
         val currentLayerCounters = IntArray(NUM_CLOUD_LAYERS)
         for (i in 0 until count) {
-            val cloud = currentActive[i]
+            val cloud = activeCloudsScratch[i]
             val layer = getCloudLayer(i, count, isFullCloud)
             val subIndex = currentLayerCounters[layer]++
             val cloudsInThisLayer = layerCounts[layer]
 
             val isNew = (cloud.opacity == 0f)
-            if (isNew || cloud.layerIndex != layer || cloud.subLayerIndex != subIndex || forceRefresh) {
+            if (isNew || forceRefresh) {
                 val startX = if (isNew) {
                     val slotWidth = (aspectRatio * 2f) / maxOf(1, cloudsInThisLayer)
                     val slotCenter = -aspectRatio + slotWidth * (subIndex + 0.5f)
@@ -682,6 +712,11 @@ class SceneManager(
                     cloud.positionX
                 }
                 val prevOpacity = cloud.opacity
+                val verticalT = if (isFullCloud) {
+                    if (count <= 1) 0.5f else (i + 0.5f) / count.toFloat()
+                } else {
+                    null
+                }
                 cloud.reset(
                     startX,
                     aspectRatio,
@@ -689,39 +724,49 @@ class SceneManager(
                     layer = layer,
                     subIndex = subIndex,
                     totalLayers = NUM_CLOUD_LAYERS,
-                    isFullCloudMode = isFullCloud
+                    isFullCloudMode = isFullCloud,
+                    verticalT = verticalT
                 )
                 if (isNew) {
                     cloud.opacity = 0f
                 } else {
                     cloud.opacity = prevOpacity
                 }
+            } else {
+                // Keep visible clouds' texture, scale, and Y position intact so they don't pop mid-screen
+                cloud.layerIndex = layer
+                cloud.subLayerIndex = subIndex
             }
         }
         cloudsNeedSorting = true
     }
 
     private fun adjustRain(intensity: Int) {
-        // Map 0-100 intensity to non-linear drops count, increased by 50% for very high (100): 0, 12, 31, 62, 187
+        // Map 0-100 intensity to non-linear drops count (+25% across all modes): 0, 15, 39, 78, 234
         val targetCount = when (intensity) {
             0 -> 0
-            25 -> 12
-            50 -> 31
-            75 -> 62
-            100 -> 187
-            else -> (intensity / 100f * 187).toInt()
+            25 -> 15
+            50 -> 39
+            75 -> 78
+            100 -> 234
+            else -> (intensity / 100f * 234).toInt()
         }.coerceIn(0, MAX_RAIN_DROP_COUNT)
         
         val allowFallback = configProvider.getRainSpawnMode() != 1
-        while (rainDrops.size < targetCount) {
-            val drop = RainDrop(0f, 0f, 0f, 0f)
-            var activeCount = 0
+        var activeCount = 0
+        if (rainDrops.size < targetCount) {
             for (otherDrop in rainDrops) {
                 if (activeCount < rainProjectedXBuffer.size) {
                     rainProjectedXBuffer[activeCount++] = otherDrop.getProjectedX()
                 }
             }
+        }
+        while (rainDrops.size < targetCount) {
+            val drop = RainDrop(0f, 0f, 0f, 0f)
             drop.reset(aspectRatio, currentWindAngle, currentRainSpeed, startOnScreen = true, spawnCloud = getSpawnCloudForDrop(), allowFallbackToEdge = allowFallback, existingProjectedX = rainProjectedXBuffer, activeCount = activeCount)
+            if (activeCount < rainProjectedXBuffer.size) {
+                rainProjectedXBuffer[activeCount++] = drop.getProjectedX()
+            }
             rainDrops.add(drop)
         }
         

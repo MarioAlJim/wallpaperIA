@@ -30,7 +30,9 @@ class EglHelper {
             EGL14.EGL_GREEN_SIZE, 8,
             EGL14.EGL_BLUE_SIZE, 8,
             EGL14.EGL_ALPHA_SIZE, 8,
-            EGL14.EGL_DEPTH_SIZE, 16,
+            // No depth buffer: nothing depth-tests (everything is blended 2D), and a depth
+            // attachment costs memory and a clear on every frame.
+            EGL14.EGL_DEPTH_SIZE, 0,
             EGL14.EGL_NONE
         )
 
@@ -62,6 +64,9 @@ class EglHelper {
         if (!EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) {
             throw RuntimeException("eglMakeCurrent failed")
         }
+        // Explicitly vsync-locked swaps: GLRenderThread relies on eglSwapBuffers blocking on
+        // vsync to pace frames when the target FPS matches the display (see FramePacing).
+        EGL14.eglSwapInterval(eglDisplay, 1)
     }
 
     fun makeCurrent() {

@@ -4,7 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 
 class ConfigManager(context: Context) : ConfigProvider {
-    private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext: Context = context.applicationContext ?: context
+    private val prefs: SharedPreferences = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val storm = StormConfigStore(prefs)
 
@@ -16,6 +17,11 @@ class ConfigManager(context: Context) : ConfigProvider {
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(prefsChangeListener)
+    }
+
+    /** Unregisters the SharedPreferences listener to avoid retaining this instance. */
+    fun release() {
+        prefs.unregisterOnSharedPreferenceChangeListener(prefsChangeListener)
     }
 
     companion object {
@@ -80,6 +86,9 @@ class ConfigManager(context: Context) : ConfigProvider {
         // Lightning Spawn Mode
         const val KEY_LIGHTNING_SPAWN_MODE = "lightning_spawn_mode"
         const val DEFAULT_LIGHTNING_SPAWN_MODE = 0
+
+        // Custom background version counter (invalidates renderer texture without File.lastModified() I/O)
+        const val KEY_CUSTOM_BG_VERSION = "custom_bg_version"
     }
 
     // Storm mode
@@ -158,8 +167,11 @@ class ConfigManager(context: Context) : ConfigProvider {
     override fun getBgBrightness(): Int = storm.getBgBrightness()
     fun setBgBrightness(brightness: Int) = storm.setBgBrightness(brightness)
 
-    override fun isSunnyGyroEnabled(): Boolean = prefs.getBoolean(KEY_SUNNY_GYRO_ENABLED, DEFAULT_SUNNY_GYRO_ENABLED)
-    fun setSunnyGyroEnabled(enabled: Boolean) { prefs.edit().putBoolean(KEY_SUNNY_GYRO_ENABLED, enabled).apply() }
+    override fun getCustomBgVersion(): Int = storm.getCustomBgVersion()
+    fun bumpCustomBgVersion() = storm.bumpCustomBgVersion()
+
+    override fun isSunnyGyroEnabled(): Boolean = storm.isSunnyGyroEnabled()
+    fun setSunnyGyroEnabled(enabled: Boolean) = storm.setSunnyGyroEnabled(enabled)
 
     override fun getActiveEffect(): Int = 0
 }

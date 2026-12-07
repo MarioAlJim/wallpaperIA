@@ -76,6 +76,12 @@ internal class StormConfigStore(prefs: SharedPreferences) : CachedPrefStore(pref
     fun getLightningSpawnMode(): Int = cachedInt(ConfigManager.KEY_LIGHTNING_SPAWN_MODE, ConfigManager.DEFAULT_LIGHTNING_SPAWN_MODE)
     fun setLightningSpawnMode(mode: Int) { putInt(ConfigManager.KEY_LIGHTNING_SPAWN_MODE, mode.coerceIn(0, 2)) }
 
-    fun getBgBrightness(): Int = cachedInt(ConfigManager.KEY_BG_BRIGHTNESS, ConfigManager.DEFAULT_BG_BRIGHTNESS)
-    fun setBgBrightness(brightness: Int) { putInt(ConfigManager.KEY_BG_BRIGHTNESS, brightness.coerceIn(10, 200)) }
+    fun getBgBrightness(): Int = cachedInt(ConfigManager.KEY_BG_BRIGHTNESS, ConfigManager.DEFAULT_BG_BRIGHTNESS).coerceIn(10, 100)
+    fun setBgBrightness(brightness: Int) { putInt(ConfigManager.KEY_BG_BRIGHTNESS, brightness.coerceIn(10, 100)) }
+
+    fun getCustomBgVersion(): Int = cachedInt(ConfigManager.KEY_CUSTOM_BG_VERSION, 0)
+    fun bumpCustomBgVersion() { putInt(ConfigManager.KEY_CUSTOM_BG_VERSION, getCustomBgVersion() + 1) }
+
+    fun isSunnyGyroEnabled(): Boolean = cachedBoolean(ConfigManager.KEY_SUNNY_GYRO_ENABLED, ConfigManager.DEFAULT_SUNNY_GYRO_ENABLED)
+    fun setSunnyGyroEnabled(enabled: Boolean) { putBoolean(ConfigManager.KEY_SUNNY_GYRO_ENABLED, enabled) }
 }

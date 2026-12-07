@@ -51,8 +51,6 @@ class StormRenderer(
     
     // MVP Matrices
     private val projectionMatrix = FloatArray(16)
-    private val viewMatrix = FloatArray(16)
-    private val mvpMatrix = FloatArray(16)
     private val identityMatrix = FloatArray(16)
 
     // Aspect ratio and scaling
@@ -108,8 +106,6 @@ class StormRenderer(
     private var cloudTimeHandle = -1
     private var cloudAspectHandle = -1
     private var cloudLightningPosHandle = -1
-    private var cloudBgScaleHandle = -1
-    private var cloudCloudScaleHandle = -1
     private var cloudNoiseTextureHandle = -1
     private var cloudBgBrightnessHandle = -1
 
@@ -148,11 +144,13 @@ class StormRenderer(
     private var bgBrightnessHandle = -1
 
     init {
-        Matrix.setIdentityM(viewMatrix, 0)
         Matrix.setIdentityM(identityMatrix, 0)
     }
 
     override fun onSurfaceCreated() {
+        cloudBgTexturesLoaded = false
+        hasLoadedLandscapeBackground = false
+        lastCustomBgVersion = -1
         // Enable blending for textures and transparency effects
         GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
@@ -185,7 +183,7 @@ class StormRenderer(
         try {
             val assetManager = context.assets
             val files = assetManager.list("clouds") ?: emptyArray()
-            val sortedFiles = files.filter { it.endsWith(".png") }.sorted().take(SceneManager.MAX_CLOUD_TEXTURES)
+            val sortedFiles = files.filter { it.endsWith(".png") || it.endsWith(".webp") }.sorted().take(SceneManager.MAX_CLOUD_TEXTURES)
             for (file in sortedFiles) {
                 val tex = loadTexture(context, "clouds/$file", maxSize = 512)
                 if (tex != 0) {
@@ -196,7 +194,7 @@ class StormRenderer(
             e.printStackTrace()
         }
         if (cloudTextures.isEmpty()) {
-            val fallbackTex = loadTexture(context, "clouds/cloud_01.png", maxSize = 512)
+            val fallbackTex = loadTexture(context, "clouds/cloud_01.webp", maxSize = 512)
             if (fallbackTex != 0) {
                 cloudTextures.add(fallbackTex)
             }
@@ -208,7 +206,7 @@ class StormRenderer(
         try {
             val assetManager = context.assets
             val files = assetManager.list("lightning") ?: emptyArray()
-            val sortedFiles = files.filter { it.endsWith(".png") }.sorted().take(SceneManager.MAX_LIGHTNING_TEXTURES)
+            val sortedFiles = files.filter { it.endsWith(".png") || it.endsWith(".webp") }.sorted().take(SceneManager.MAX_LIGHTNING_TEXTURES)
             for (file in sortedFiles) {
                 val tex = loadTexture(context, "lightning/$file", maxSize = 512)
                 if (tex != 0) {
@@ -293,8 +291,6 @@ class StormRenderer(
         cloudTimeHandle = GLES30.glGetUniformLocation(cloudProgram, "uTime")
         cloudAspectHandle = GLES30.glGetUniformLocation(cloudProgram, "uAspectRatio")
         cloudLightningPosHandle = GLES30.glGetUniformLocation(cloudProgram, "uLightningPos")
-        cloudBgScaleHandle = GLES30.glGetUniformLocation(cloudProgram, "uBgScale")
-        cloudCloudScaleHandle = GLES30.glGetUniformLocation(cloudProgram, "uCloudScale")
         cloudNoiseTextureHandle = GLES30.glGetUniformLocation(cloudProgram, "uNoiseTexture")
         cloudBgBrightnessHandle = GLES30.glGetUniformLocation(cloudProgram, "uBgBrightness")
 
@@ -430,16 +426,17 @@ class StormRenderer(
      * subset depends on the caller's predicate — see [aggregateLightningFlash]). Computed once
      * per frame and reused wherever the same subset would otherwise be re-aggregated.
      */
-    private data class LightningFlashAggregate(
-        val maxIntensity: Float = 0f,
-        val resolvedR: Float = 0f,
-        val resolvedG: Float = 0f,
-        val resolvedB: Float = 0f,
-        val activeCount: Int = 0,
-        val brightest: Lightning? = null
+    private class LightningFlashAggregate(
+        var maxIntensity: Float = 0f,
+        var resolvedR: Float = 0f,
+        var resolvedG: Float = 0f,
+        var resolvedB: Float = 0f,
+        var activeCount: Int = 0,
+        var brightest: Lightning? = null
     )
 
     private val emptyLightningFlash = LightningFlashAggregate()
+    private val stormFlashScratch = LightningFlashAggregate()
 
     private inline fun aggregateLightningFlash(
         lightnings: List<Lightning>,
@@ -464,7 +461,15 @@ class StormRenderer(
                 activeCount++
             }
         }
-        return LightningFlashAggregate(maxIntensity, resolvedR, resolvedG, resolvedB, activeCount, brightest)
+        if (activeCount == 0) return emptyLightningFlash
+        return stormFlashScratch.apply {
+            this.maxIntensity = maxIntensity
+            this.resolvedR = resolvedR
+            this.resolvedG = resolvedG
+            this.resolvedB = resolvedB
+            this.activeCount = activeCount
+            this.brightest = brightest
+        }
     }
 
     private fun drawFrame(sceneManager: SceneManager) {
@@ -495,7 +500,8 @@ class StormRenderer(
         }
 
         GLES30.glClearColor(clearR, clearG, clearB, 1.0f)
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
+        // Color only: the EGL surface has no depth buffer (nothing here depth-tests).
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
 
         // Render layered elements in order: Fondo -> Gotas de Nube -> Rayos -> Nubes -> Gotas de Borde
         val allRain = sceneManager.getRainDrops()
@@ -540,8 +546,6 @@ class StormRenderer(
         val timeHandle = cloudTimeHandle
         val aspectHandle = cloudAspectHandle
         val lightningPosHandle = cloudLightningPosHandle
-        val bgScaleHandle = cloudBgScaleHandle
-        val cloudScaleHandle = cloudCloudScaleHandle
 
         GLES30.glUniform1f(timeHandle, elapsedTime)
         GLES30.glUniform1f(aspectHandle, aspectRatio)
@@ -552,21 +556,6 @@ class StormRenderer(
         } else {
             GLES30.glUniform2f(lightningPosHandle, 0f, 1f)
         }
-
-        // Pass background scale to keep coordinates matched
-        val bgIndex = sceneManager.getBackgroundIndex()
-        val bgAspect = if (bgIndex == 0) 1.0f else backgroundAspectRatios[(bgIndex - 1).coerceIn(0, backgroundAspectRatios.size - 1)]
-        val screenAspect = aspectRatio
-        var scaleX = 1.0f
-        var scaleY = 1.0f
-        if (screenAspect > bgAspect) {
-            scaleX = screenAspect
-            scaleY = screenAspect / bgAspect
-        } else {
-            scaleX = bgAspect
-            scaleY = 1.0f
-        }
-        GLES30.glUniform2f(bgScaleHandle, scaleX, scaleY)
 
         // Bind positions attribute (location 0)
         cloudQuadBuffer.position(0)
@@ -616,7 +605,6 @@ class StormRenderer(
                     lastBoundTexture = tex
                 }
             }
-            GLES30.glUniform2f(cloudScaleHandle, cloud.scale * 2.4f * cloud.aspectStretch, cloud.scale)
 
             // Gyroscope depth-based parallax shift
             // Foreground clouds (z = 1.0) shift more; background clouds (z = 0.3) shift less
@@ -670,8 +658,7 @@ class StormRenderer(
         val flashIntensityHandle = rainFlashIntensityHandle
         val flashColorHandle = rainFlashColorHandle
         
-        Matrix.multiplyMM(mvpMatrix, 0, projectionMatrix, 0, viewMatrix, 0)
-        GLES30.glUniformMatrix4fv(mvpMatrixHandle, 1, false, mvpMatrix, 0)
+        GLES30.glUniformMatrix4fv(mvpMatrixHandle, 1, false, projectionMatrix, 0)
 
         val color = getRainColor(colorIndex)
         GLES30.glUniform4fv(colorHandle, 1, color, 0)
@@ -681,33 +668,16 @@ class StormRenderer(
         val flashR: Float
         val flashG: Float
         val flashB: Float
-        if (globalLightningFlash.maxIntensity > 0f) {
+        if (globalLightningFlash.maxIntensity > 0f && globalLightningFlash.activeCount > 0) {
             flashIntensity = globalLightningFlash.maxIntensity.coerceIn(0f, 1.5f)
-            flashR = if (globalLightningFlash.activeCount > 0) (globalLightningFlash.resolvedR / globalLightningFlash.activeCount).coerceIn(0f, 1f) else 1f
-            flashG = if (globalLightningFlash.activeCount > 0) (globalLightningFlash.resolvedG / globalLightningFlash.activeCount).coerceIn(0f, 1f) else 1f
-            flashB = if (globalLightningFlash.activeCount > 0) (globalLightningFlash.resolvedB / globalLightningFlash.activeCount).coerceIn(0f, 1f) else 1f
+            flashR = (globalLightningFlash.resolvedR / globalLightningFlash.activeCount).coerceIn(0f, 1f)
+            flashG = (globalLightningFlash.resolvedG / globalLightningFlash.activeCount).coerceIn(0f, 1f)
+            flashB = (globalLightningFlash.resolvedB / globalLightningFlash.activeCount).coerceIn(0f, 1f)
         } else {
-            var maxCloudIntensity = 0f
-            var cloudFlashColor: FloatArray? = null
-            if (sceneManager.isCloudFlashEnabled()) {
-                for (cloud in sceneManager.getClouds()) {
-                    if (cloud.flashIntensity > maxCloudIntensity) {
-                        maxCloudIntensity = cloud.flashIntensity
-                        cloudFlashColor = cloud.flashColor
-                    }
-                }
-            }
-            if (maxCloudIntensity > 0f) {
-                flashIntensity = maxCloudIntensity.coerceIn(0f, 1.5f)
-                flashR = cloudFlashColor?.get(0) ?: 1f
-                flashG = cloudFlashColor?.get(1) ?: 1f
-                flashB = cloudFlashColor?.get(2) ?: 1f
-            } else {
-                flashIntensity = 0f
-                flashR = 1f
-                flashG = 1f
-                flashB = 1f
-            }
+            flashIntensity = 0f
+            flashR = 1f
+            flashG = 1f
+            flashB = 1f
         }
         GLES30.glUniform1f(flashIntensityHandle, flashIntensity)
         GLES30.glUniform3f(flashColorHandle, flashR, flashG, flashB)
@@ -839,8 +809,7 @@ class StormRenderer(
         val mvpMatrixHandle = windMvpHandle
         val colorHandle = windColorHandleCached
 
-        Matrix.multiplyMM(mvpMatrix, 0, projectionMatrix, 0, viewMatrix, 0)
-        GLES30.glUniformMatrix4fv(mvpMatrixHandle, 1, false, mvpMatrix, 0)
+        GLES30.glUniformMatrix4fv(mvpMatrixHandle, 1, false, projectionMatrix, 0)
 
         GLES30.glUniform4f(colorHandle, 0.85f, 0.90f, 0.98f, 0.35f)
 
@@ -1104,19 +1073,16 @@ class StormRenderer(
         cloudBgTexturesLoaded = false
     }
 
-    private var lastCustomBgModified: Long = 0L
+    private var hasLoadedLandscapeBackground = false
+    private var lastCustomBgVersion: Int = -1
 
     private fun loadBackgroundByIndex(backgroundIndex: Int) {
         if (backgroundIndex < 0 || backgroundIndex > backgroundTextures.size) return
 
         if (backgroundIndex == 0) {
-            val toDelete = IntArray(1)
-            for (i in backgroundTextures.indices) {
-                if (backgroundTextures[i] != 0) {
-                    toDelete[0] = backgroundTextures[i]
-                    GLES30.glDeleteTextures(1, toDelete, 0)
-                    backgroundTextures[i] = 0
-                }
+            if (hasLoadedLandscapeBackground) {
+                deleteTextureArray(backgroundTextures)
+                hasLoadedLandscapeBackground = false
             }
             loadCloudBgTextures()
             return
@@ -1125,16 +1091,15 @@ class StormRenderer(
         freeCloudBgTextures()
         val texIndex = backgroundIndex - 1
 
-        // Check if custom background was modified
+        // Check if custom background was updated
         if (backgroundIndex == 8) {
-            val file = java.io.File(context.filesDir, "custom_background.png")
-            val fileModified = if (file.exists()) file.lastModified() else 0L
-            if (backgroundTextures[7] != 0 && fileModified != lastCustomBgModified) {
+            val currentVersion = sceneManager.configProvider.getCustomBgVersion()
+            if (backgroundTextures[7] != 0 && currentVersion != lastCustomBgVersion) {
                 val toDelete = intArrayOf(backgroundTextures[7])
                 GLES30.glDeleteTextures(1, toDelete, 0)
                 backgroundTextures[7] = 0
             }
-            lastCustomBgModified = fileModified
+            lastCustomBgVersion = currentVersion
         }
 
         // Free previously loaded background texture if different to reclaim VRAM
@@ -1151,13 +1116,16 @@ class StormRenderer(
 
         when (backgroundIndex) {
             1 -> loadBackgroundTexture(context, 0, "background/background.jpg")
-            2 -> loadBackgroundTexture(context, 1, "background/background_02.png")
-            3 -> loadBackgroundTexture(context, 2, "background/background_03.png")
-            4 -> loadBackgroundTexture(context, 3, "background/background_04.png")
-            5 -> loadBackgroundTexture(context, 4, "background/background_05.png")
-            6 -> loadBackgroundTexture(context, 5, "background/background_06.png")
-            7 -> loadBackgroundTexture(context, 6, "background/background_07.png")
+            2 -> loadBackgroundTexture(context, 1, "background/background_02.webp")
+            3 -> loadBackgroundTexture(context, 2, "background/background_03.webp")
+            4 -> loadBackgroundTexture(context, 3, "background/background_04.webp")
+            5 -> loadBackgroundTexture(context, 4, "background/background_05.webp")
+            6 -> loadBackgroundTexture(context, 5, "background/background_06.webp")
+            7 -> loadBackgroundTexture(context, 6, "background/background_07.webp")
             8 -> loadCustomBackgroundTexture(context, 7)
+        }
+        if (backgroundTextures[texIndex] != 0) {
+            hasLoadedLandscapeBackground = true
         }
     }
 
@@ -1166,24 +1134,19 @@ class StormRenderer(
         val isCloudMode = (backgroundIndex == 0)
 
         if (isCloudMode) {
+            if (hasLoadedLandscapeBackground) {
+                deleteTextureArray(backgroundTextures)
+                hasLoadedLandscapeBackground = false
+            }
             if (!cloudBgTexturesLoaded) {
                 loadCloudBgTextures()
-            }
-            // Reclaim VRAM from landscape textures when in cloud mode
-            val toDelete = IntArray(1)
-            for (i in backgroundTextures.indices) {
-                if (backgroundTextures[i] != 0) {
-                    toDelete[0] = backgroundTextures[i]
-                    GLES30.glDeleteTextures(1, toDelete, 0)
-                    backgroundTextures[i] = 0
-                }
             }
         } else {
             if (cloudBgTexturesLoaded) {
                 freeCloudBgTextures()
             }
             val texIndex = backgroundIndex - 1
-            if (backgroundTextures[texIndex] == 0 || (backgroundIndex == 8 && java.io.File(context.filesDir, "custom_background.png").lastModified() != lastCustomBgModified)) {
+            if (backgroundTextures[texIndex] == 0 || (backgroundIndex == 8 && sceneManager.configProvider.getCustomBgVersion() != lastCustomBgVersion)) {
                 loadBackgroundByIndex(backgroundIndex)
             }
         }
@@ -1313,6 +1276,68 @@ class StormRenderer(
         GLES30.glDisableVertexAttribArray(0)
         GLES30.glDisableVertexAttribArray(1)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+    }
+
+    override fun onSurfaceDestroyed() {
+        deleteTextureList(cloudTextures)
+        deleteTextureList(lightningTextures)
+
+        val singleTex = IntArray(1)
+        if (rainTexture != 0) {
+            singleTex[0] = rainTexture
+            GLES30.glDeleteTextures(1, singleTex, 0)
+            rainTexture = 0
+        }
+        if (noiseTexture != 0) {
+            singleTex[0] = noiseTexture
+            GLES30.glDeleteTextures(1, singleTex, 0)
+            noiseTexture = 0
+        }
+
+        deleteTextureArray(backgroundTextures)
+        deleteTextureArray(cloudBgTextures)
+        cloudBgTexturesLoaded = false
+        hasLoadedLandscapeBackground = false
+        lastCustomBgVersion = -1
+
+        cloudProgram = deleteProgram(cloudProgram)
+        rainProgram = deleteProgram(rainProgram)
+        lightningProgram = deleteProgram(lightningProgram)
+        backgroundProgram = deleteProgram(backgroundProgram)
+        windProgram = deleteProgram(windProgram)
+
+        rainVertexBuffer = null
+        rainByteBuffer = null
+        rainCapacityBytes = 0
+        windVertexBuffer = null
+        windByteBuffer = null
+        windCapacityBytes = 0
+    }
+
+    private fun deleteTextureList(textures: MutableList<Int>) {
+        if (textures.isNotEmpty()) {
+            val ids = textures.toIntArray()
+            GLES30.glDeleteTextures(ids.size, ids, 0)
+            textures.clear()
+        }
+    }
+
+    private fun deleteTextureArray(textures: IntArray) {
+        val toDelete = IntArray(1)
+        for (i in textures.indices) {
+            if (textures[i] != 0) {
+                toDelete[0] = textures[i]
+                GLES30.glDeleteTextures(1, toDelete, 0)
+                textures[i] = 0
+            }
+        }
+    }
+
+    private fun deleteProgram(program: Int): Int {
+        if (program != 0) {
+            GLES30.glDeleteProgram(program)
+        }
+        return 0
     }
 
     private fun getRainBuffer(requiredFloats: Int): FloatBuffer {
