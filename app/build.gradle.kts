@@ -25,11 +25,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.wolf.wallpaper"
+        // Permanent Play Store identity: never change after the first upload.
+        applicationId = "com.teamwolf.storm"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

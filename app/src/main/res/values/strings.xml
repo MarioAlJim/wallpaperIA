@@ -17,7 +17,7 @@
     <string name="act_auto">Auto</string>
     <string name="act_claro">Claro</string>
     <string name="act_oscuro">Oscuro</string>
-    <string name="app_name">Weather Live Wallpaper</string>
+    <string name="app_name">Fondo Animado de Tormenta</string>
     <string name="lightning_color_label">Color de los Rayos</string>
     <string name="lightning_duration_label">Duración de los Rayos</string>
     <string name="lightning_frequency_label">Frecuencia de Rayos</string>
@@ -112,7 +112,7 @@
     <string name="summary_wind_slow">Lento</string>
     <string name="summary_wind_very_fast">Muy rápido</string>
     <string name="wallpaper_description">Simulador interactivo de tormenta con nubes animadas, lluvia y rayos procedimentales.</string>
-    <string name="wallpaper_label">Weather Live Wallpaper</string>
+    <string name="wallpaper_label">Fondo Animado de Tormenta</string>
     <string name="wind_intensity_label">Fuerza del Viento</string>
 
     <string-array name="background_modes">

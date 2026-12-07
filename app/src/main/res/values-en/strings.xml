@@ -17,7 +17,7 @@
     <string name="act_auto">Auto</string>
     <string name="act_claro">Light</string>
     <string name="act_oscuro">Dark</string>
-    <string name="app_name">Weather Live Wallpaper</string>
+    <string name="app_name">Storm Live Wallpaper</string>
     <string name="lightning_color_label">Lightning Color</string>
     <string name="lightning_duration_label">Lightning Duration</string>
     <string name="lightning_frequency_label">Lightning Frequency</string>
@@ -112,7 +112,7 @@
     <string name="summary_wind_slow">Slow</string>
     <string name="summary_wind_very_fast">Very fast</string>
     <string name="wallpaper_description">Interactive storm simulator with animated clouds, rain, and procedural lightning.</string>
-    <string name="wallpaper_label">Weather Live Wallpaper</string>
+    <string name="wallpaper_label">Storm Live Wallpaper</string>
     <string name="wind_intensity_label">Wind Strength</string>
 
     <string-array name="background_modes">

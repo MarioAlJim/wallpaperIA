@@ -25,3 +25,6 @@ local.properties
 /app/debug/
 .claude/
 
+
+# Release outputs (AAB/APK, mapping, baseline profiles) - built locally, never committed.
+/app/release/
