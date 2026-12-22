@@ -24,6 +24,11 @@ class SceneManager(
         private const val MAX_CLOUD_WIND_SPEED = 0.15f
         private const val CLOUD_WRAP_MARGIN = 0.02f
 
+        // What a gust at full strength adds to the rain and the clouds
+        private const val GUST_ANGLE_DEGREES = 14f
+        private const val GUST_RAIN_SPEED = 0.35f
+        private const val GUST_CLOUD_SPEED = 0.7f
+
         // Clouds on screen: with N clouds chosen, at least N - 2 (and never less than 1) stay visible
         private const val MAX_HIDDEN_CLOUDS = 2
         // Part of the drawn width that is solid cloud (the textures fade out towards the sides)
@@ -113,6 +118,7 @@ class SceneManager(
     private var targetRainSpeed = 50f
     private var currentWindAngle = 0f
     private var currentRainSpeed = 50f
+    private val windGust = WindGust()
     
     private var timeSinceLastLightning = 0f
     private var nextLightningDelay = 0f
@@ -315,17 +321,27 @@ class SceneManager(
 
         updateFromConfig()
 
+        // A gust tilts and speeds up the rain and pushes the clouds, all at once
+        windGust.update(deltaTime, if (windDirection == 1) 0 else windIntensity)
+        val gust = windGust.level
+        val gustAngle = when (windDirection) {
+            0 -> -gust
+            2 -> gust
+            else -> 0f
+        } * GUST_ANGLE_DEGREES * (0.4f + 0.6f * windIntensity / 100f)
+        val gustRainSpeed = gust * GUST_RAIN_SPEED * (25f + targetRainSpeed)
+
         // Interpolate current values (lerp)
         val lerpFactor = VALUE_LERP_RATE * deltaTime
-        currentWindAngle += (targetWindAngle - currentWindAngle) * lerpFactor.coerceAtMost(1f)
-        currentRainSpeed += (targetRainSpeed - currentRainSpeed) * lerpFactor.coerceAtMost(1f)
+        currentWindAngle += (targetWindAngle + gustAngle - currentWindAngle) * lerpFactor.coerceAtMost(1f)
+        currentRainSpeed += (targetRainSpeed + gustRainSpeed - currentRainSpeed) * lerpFactor.coerceAtMost(1f)
 
         // 1. Update Clouds
         val windSpeed = when (windDirection) {
             0 -> -(windIntensity / 100f) * MAX_CLOUD_WIND_SPEED
             2 -> (windIntensity / 100f) * MAX_CLOUD_WIND_SPEED
             else -> 0f
-        }
+        } * (1f + gust * GUST_CLOUD_SPEED)
         val dynamicsSpeed = configProvider.getCloudDynamicsSpeed() / 100f
         val isCloudFlashEnabled = configProvider.isCloudFlashEnabled()
         val flashFrequency = cloudFlashFrequency

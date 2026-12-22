@@ -1110,6 +1110,26 @@ class SceneManagerTest {
     }
 
     @Test
+    fun testGustsPushRainAndCloudsTheSameWay() {
+        for (direction in intArrayOf(0, 2)) {
+            mockConfig.mockWindDirection = direction
+            mockConfig.mockWindIntensity = 50
+            val scene = SceneManager(mockContext, mockConfig)
+            scene.onSurfaceChanged(1080, 2400)
+            val calmAngle = abs(scene.getCurrentWindAngle())
+            var maxAngle = 0f
+            repeat(60 * 60) {
+                scene.update(1f / 60f)
+                val angle = scene.getCurrentWindAngle()
+                assertTrue("Gust against the wind: $angle", if (direction == 0) angle < 0f else angle > 0f)
+                assertTrue("The gust took away from the wind", abs(angle) >= calmAngle - 0.01f)
+                maxAngle = maxOf(maxAngle, abs(angle))
+            }
+            assertTrue("No gust in a minute ($maxAngle)", maxAngle > calmAngle + 3f)
+        }
+    }
+
+    @Test
     fun testBgBrightness_normalizedFloat() {
         val sceneManager = SceneManager(mockContext, mockConfig)
 
