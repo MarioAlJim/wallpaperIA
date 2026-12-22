@@ -1049,7 +1049,11 @@ class StormRenderer(
 
     private fun loadCustomBackgroundTexture(context: Context, index: Int) {
         val file = java.io.File(context.filesDir, "custom_background.png")
-        val result = GLRenderUtils.loadBackgroundTextureFromFile(file) ?: return
+        // The photo is excluded from backups, so restored settings may point to a missing file:
+        // fall back to the same landscape the settings preview shows.
+        val result = GLRenderUtils.loadBackgroundTextureFromFile(file)
+            ?: GLRenderUtils.loadBackgroundTextureFromAsset(context, "background/background.jpg")
+            ?: return
         val (textureId, aspectRatio) = result
         backgroundAspectRatios[index] = aspectRatio
         backgroundTextures[index] = textureId

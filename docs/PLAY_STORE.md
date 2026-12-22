@@ -64,7 +64,7 @@ Convierte tu pantalla en una tormenta viva. Nubes en capas que se desplazan con 
 • Renderizado por GPU con OpenGL ES 3.0
 
 🔒 PRIVACIDAD TOTAL
-Sin anuncios, sin cuentas, sin acceso a internet y sin recopilar datos. Todo se queda en tu dispositivo.
+Sin anuncios, sin cuentas, sin acceso a internet y sin recopilar datos. Tu foto nunca sale de tu dispositivo.
 ```
 
 ### English (en-US)
@@ -108,7 +108,7 @@ Turn your screen into a living storm. Layered clouds drifting with depth, rain f
 • GPU rendering with OpenGL ES 3.0
 
 🔒 TOTAL PRIVACY
-No ads, no accounts, no internet access and no data collection. Everything stays on your device.
+No ads, no accounts, no internet access and no data collection. Your photo never leaves your device.
 ```
 
 ### Recursos gráficos (pendientes de captura en dispositivo)
