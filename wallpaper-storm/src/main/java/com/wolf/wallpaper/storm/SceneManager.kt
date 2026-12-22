@@ -362,6 +362,7 @@ class SceneManager(
         val isCloudFlashEnabled = configProvider.isCloudFlashEnabled()
         val flashFrequency = cloudFlashFrequency
         val flashColorIndex = configProvider.getCloudFlashColorIndex()
+        val flashDuration = configProvider.getLightningDuration()
         for (cloud in clouds) {
             cloud.update(
                 deltaTime,
@@ -369,7 +370,8 @@ class SceneManager(
                 dynamicsSpeed,
                 isCloudFlashEnabled,
                 flashFrequency,
-                flashColorIndex
+                flashColorIndex,
+                flashDuration
             )
         }
         keepCloudsOnScreen(deltaTime, windSpeed)

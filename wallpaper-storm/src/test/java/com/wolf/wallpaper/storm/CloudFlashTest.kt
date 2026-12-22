@@ -60,6 +60,42 @@ class CloudFlashTest {
         assertTrue("Only ${durations.size} different durations", durations.size > 15)
     }
 
+    private fun averageSeconds(durationPercentage: Int): Float {
+        var frames = 0
+        for (seed in 0 until 300) {
+            val flash = CloudFlash()
+            flash.start(Random(seed), durationPercentage)
+            while (flash.isActive) {
+                flash.update(frame)
+                assertTrue(flash.intensity in 0f..CloudFlash.MAX_INTENSITY)
+                frames++
+            }
+        }
+        return frames * frame / 300
+    }
+
+    @Test
+    fun durationSettingMakesFlashesShorterOrLonger() {
+        val seconds = listOf(0, 25, 50, 75, 100).map { averageSeconds(it) }
+        for (i in 1 until seconds.size) {
+            assertTrue("Each step must be noticeable: $seconds", seconds[i] > seconds[i - 1] * 1.15f)
+        }
+    }
+
+    @Test
+    fun cloudUsesTheDurationItIsGiven() {
+        fun litFrames(duration: Int): Int {
+            val cloud = StormCloud(0, 0f, 0f, 0f, 1f, 1f, 0)
+            var lit = 0
+            repeat(60 * 300) {
+                cloud.update(frame, 0f, 1f, true, 50, 0, duration)
+                if (cloud.flashIntensity > 0f) lit++
+            }
+            return lit
+        }
+        assertTrue(litFrames(100) > litFrames(0) * 1.5f)
+    }
+
     @Test
     fun stopTurnsTheLightOffAtOnce() {
         val flash = CloudFlash()

@@ -990,6 +990,26 @@ class SceneManagerTest {
     }
 
     @Test
+    fun testLightningDurationAlsoChangesCloudFlashesLive() {
+        mockConfig.mockCloudFlashFrequency = 50
+        val sceneManager = SceneManager(mockContext, mockConfig)
+        sceneManager.onSurfaceChanged(1080, 1920)
+
+        fun litFrames(duration: Int): Int {
+            mockConfig.mockLightningDuration = duration
+            var lit = 0
+            repeat(60 * 90) {
+                sceneManager.update(1f / 60f)
+                lit += sceneManager.getClouds().count { it.flashIntensity > 0f }
+            }
+            return lit
+        }
+        val short = litFrames(0)
+        val long = litFrames(100) // Same scene: the wallpaper that is already set must follow the change
+        assertTrue("Short: $short, long: $long", long > short * 1.5f)
+    }
+
+    @Test
     fun testCloudFlashWaitAdaptsToFrequencyChange() {
         val cloud = StormCloud(0, 0f, 0f, 0f, 1f, 1f, 0)
         cloud.update(1.0f, 0f, 1f, true, 10, 0) // Rare: waits at least 26s

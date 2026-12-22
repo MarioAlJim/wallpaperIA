@@ -1,6 +1,8 @@
 package com.wolf.wallpaper.storm
 
 import kotlin.math.exp
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
@@ -30,19 +32,30 @@ class CloudFlash {
     private val strokeX = FloatArray(MAX_STROKES)
     private val strokeY = FloatArray(MAX_STROKES)
 
-    fun start(random: Random = Random) {
+    /** [durationPercentage] is the bolt duration setting: 50 is normal, 0 lasts half and 100 twice as long. */
+    fun start(random: Random = Random, durationPercentage: Int = 50) {
+        val percentage = durationPercentage.coerceIn(0, 100)
+        val length = if (percentage <= 50) 0.5f + percentage / 100f else percentage / 50f
+        // Longer flashes have both more strokes and more time between them, so they keep
+        // flickering instead of turning into a slow pulse
+        val pace = sqrt(length)
         val originX = between(random, -MAX_ORIGIN_X, MAX_ORIGIN_X)
         val originY = between(random, -MAX_ORIGIN_Y, MAX_ORIGIN_Y)
-        strokeCount = random.nextInt(MIN_STROKES, MAX_STROKES + 1)
+        strokeCount = (random.nextInt(MIN_STROKES, NORMAL_MAX_STROKES + 1) * pace).roundToInt()
+            .coerceIn(MIN_STROKES, MAX_STROKES)
         val strongest = random.nextInt(strokeCount)
         var start = 0f
         for (i in 0 until strokeCount) {
             strokeStart[i] = start
             strokePeak[i] = if (i == strongest) 1f else between(random, 0.3f, 0.8f)
-            strokeFade[i] = if (i == strokeCount - 1) between(random, 0.14f, 0.22f) else between(random, 0.04f, 0.09f)
+            strokeFade[i] = if (i == strokeCount - 1) {
+                between(random, 0.14f, 0.22f) * length
+            } else {
+                between(random, 0.04f, 0.09f) * pace
+            }
             strokeX[i] = originX + between(random, -STROKE_SPREAD, STROKE_SPREAD)
             strokeY[i] = originY + between(random, -STROKE_SPREAD, STROKE_SPREAD)
-            start += between(random, 0.06f, 0.19f)
+            start += between(random, 0.06f, 0.19f) * pace
         }
         endTime = strokeStart[strokeCount - 1] + RISE_TIME + strokeFade[strokeCount - 1] * FADES_UNTIL_DARK
         time = 0f
@@ -90,7 +103,8 @@ class CloudFlash {
 
     companion object {
         const val MIN_STROKES = 2
-        const val MAX_STROKES = 5
+        const val NORMAL_MAX_STROKES = 5
+        const val MAX_STROKES = 7 // With the longest duration
         const val MAX_INTENSITY = 1.2f
 
         private const val RISE_TIME = 0.025f

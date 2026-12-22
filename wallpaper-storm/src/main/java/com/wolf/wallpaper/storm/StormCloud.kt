@@ -130,7 +130,8 @@ class StormCloud(
         dynamicsSpeed: Float = 1.0f,
         isCloudFlashEnabled: Boolean = false,
         flashFrequency: Int = 0,
-        flashColorIndex: Int = 0
+        flashColorIndex: Int = 0,
+        flashDuration: Int = 50
     ) {
         val windFactorOpacity = 1.0f + abs(windSpeed) * 2.5f
         val windFactorBreathing = 1.0f + abs(windSpeed) * 1.25f
@@ -174,7 +175,7 @@ class StormCloud(
             } else {
                 timeSinceLastFlash += deltaTime
                 if (timeSinceLastFlash >= nextFlashDelay) {
-                    flash.start()
+                    flash.start(durationPercentage = flashDuration)
 
                     if (flashColorIndex == 6) {
                         val r = Random.nextFloat()
