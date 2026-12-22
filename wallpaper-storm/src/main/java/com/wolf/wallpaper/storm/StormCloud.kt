@@ -46,6 +46,10 @@ class StormCloud(
     var onlyGrows: Boolean = true
     var isFullCloudMode: Boolean = false
 
+    // What its layer asks for: every trip varies around these
+    private var layerScale: Float = scale
+    private var layerPositionY: Float = positionY
+
     // Exaggerated parallax: background clouds drift far slower and foreground clouds far faster,
     // since relative speed difference is the strongest depth cue for the human eye.
     val speedZFactor: Float
@@ -71,6 +75,14 @@ class StormCloud(
         // The quad spans [-0.5, 0.5] and is drawn 2.4 times wider than the scale
         const val HALF_WIDTH_PER_SCALE = 1.2f
         private const val DRIFT_WIND_THRESHOLD = 0.1f
+
+        const val MIN_SCALE = 0.43125f
+        const val MAX_SCALE = 1.40625f
+        private const val FULL_CLOUD_SCALE = 0.75f
+
+        // How different a cloud can be from one trip to the next
+        private const val SCALE_VARIATION = 0.25f
+        private const val HEIGHT_VARIATION = 0.12f
 
         private val FLASH_COLORS = arrayOf(
             floatArrayOf(1.0f, 1.0f, 1.0f),
@@ -196,6 +208,8 @@ class StormCloud(
         return windSpeed + driftSpeed * driftInfluence
     }
 
+    private fun variation(amount: Float): Float = (Random.nextFloat() * 2f - 1f) * amount
+
     private fun applyBreathing() {
         val breathingFactor = (sin(pulseTime) + 1.0f) * 0.5f
         val baseAmplitude = if (isFullCloudMode) 0.15f else 0.84375f
@@ -248,9 +262,9 @@ class StormCloud(
 
         // Scale: in full cloud mode, all clouds are large (maxScale down to 15% smaller, independent of Y/layer).
         // In landscape mode, scale is proportional to layer with natural jitter.
-        val scaleMultiplier = if (isFullCloudMode) 0.75f else 1.0f
-        val minScale = 0.43125f * scaleMultiplier
-        val maxScale = 1.40625f * scaleMultiplier
+        val scaleMultiplier = if (isFullCloudMode) FULL_CLOUD_SCALE else 1.0f
+        val minScale = MIN_SCALE * scaleMultiplier
+        val maxScale = MAX_SCALE * scaleMultiplier
         baseScale = if (isFullCloudMode) {
             maxScale * (1.0f - Random.nextFloat() * 0.15f)
         } else {
@@ -259,6 +273,7 @@ class StormCloud(
             (nominalScale + scaleJitter).coerceIn(minScale, maxScale)
         }
         scale = baseScale
+        layerScale = baseScale
 
         // Vertical position Y: bottom (horizon, Y = 0.20) climbing to top (Y = 0.82)
         // In full cloud mode, distribute clouds uniformly across the full screen height [-0.80, 0.80]
@@ -274,6 +289,7 @@ class StormCloud(
             (nominalY + yJitter).coerceIn(0.18f, 0.95f)
         }
         basePositionY = positionY
+        layerPositionY = nominalY
 
         // Form variation (Punto 3): flipX and aspect ratio stretch
         flipX = Random.nextBoolean()
@@ -294,8 +310,8 @@ class StormCloud(
         }
     }
 
-    // Sends the cloud to just outside the edge it will drift in from. [shiftX] is the parallax
-    // offset it is drawn with.
+    // Sends the cloud to just outside the edge it will drift in from, looking like another one.
+    // [shiftX] is the parallax offset it is drawn with.
     fun wrap(aspectRatio: Float, windSpeed: Float, textureCount: Int = 0, shiftX: Float = 0f) {
         if (textureCount > 1) {
             // Pick a different texture to guarantee visual alternation across cycles
@@ -307,6 +323,16 @@ class StormCloud(
         driftSpeed = Random.nextFloat() * 0.06f - 0.03f
         pulseTime = Random.nextFloat() * 10f
         onlyGrows = Random.nextBoolean()
+
+        speedFactor = Random.nextFloat() * 0.6f + 0.7f
+        val scaleLimit = if (isFullCloudMode) FULL_CLOUD_SCALE else 1.0f
+        baseScale = (layerScale * (1f + variation(SCALE_VARIATION))).coerceIn(MIN_SCALE * scaleLimit, MAX_SCALE * scaleLimit)
+        basePositionY = if (isFullCloudMode) {
+            (layerPositionY + variation(HEIGHT_VARIATION)).coerceIn(-0.85f, 0.85f)
+        } else {
+            (layerPositionY + variation(HEIGHT_VARIATION)).coerceIn(0.18f, 0.95f)
+        }
+        positionY = basePositionY
 
         // The breathing phase just changed: size it now so the edge below matches what is drawn
         applyBreathing()

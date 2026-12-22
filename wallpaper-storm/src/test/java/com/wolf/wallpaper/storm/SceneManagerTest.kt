@@ -1288,6 +1288,33 @@ class SceneManagerTest {
     }
 
     @Test
+    fun everyTripOfACloud_looksDifferentWithinTheSameLimits() {
+        for (background in 0..1) {
+            mockConfig.mockBackgroundIndex = background
+            val limit = if (background == 0) 0.75f else 1f
+            val scene = SceneManager(mockContext, mockConfig)
+            scene.onSurfaceChanged(1080, 2400)
+            for (cloud in scene.getClouds()) {
+                val startScale = cloud.baseScale
+                val scales = mutableListOf<Float>()
+                val heights = mutableListOf<Float>()
+                val speeds = mutableListOf<Float>()
+                repeat(400) {
+                    cloud.wrap(0.45f, 0.2f)
+                    scales.add(cloud.baseScale)
+                    heights.add(cloud.basePositionY)
+                    speeds.add(cloud.speedFactor)
+                }
+                assertTrue(scales.all { it in StormCloud.MIN_SCALE * limit..StormCloud.MAX_SCALE * limit })
+                assertTrue(scales.max() - scales.min() > startScale * 0.2f)
+                assertTrue(heights.max() - heights.min() > 0.1f)
+                assertTrue(speeds.max() - speeds.min() > 0.4f)
+                assertTrue("Clouds must not get bigger over time", scales.average() < startScale * 1.12f)
+            }
+        }
+    }
+
+    @Test
     fun testFewerCloudsKeepsTheVisibleOnes() {
         mockConfig.mockWindIntensity = 100
         for (attempt in 0 until 50) {
