@@ -507,7 +507,8 @@ class SceneManager(
                             colorToUse,
                             configProvider.getLightningDuration(),
                             isInternalOnly = false,
-                            imageAspects = lightningImageAspects
+                            imageAspects = lightningImageAspects,
+                            sideStartY = sideStartY()
                         )
                     }
                 }
@@ -1021,6 +1022,20 @@ class SceneManager(
         nextLightningDelay = frequencyToDelay(lightningFrequency)
     }
 
+    // Without clouds, bolts come out of anywhere along the edge
+    private fun sideStartY(): ((Boolean) -> Float?)? = if (targetCloudCount > 0) ::cloudAtSide else null
+
+    /** Height of a cloud that covers the left (or right) edge of the screen. Null if there is none. */
+    private fun cloudAtSide(isLeft: Boolean): Float? {
+        val edge = if (isLeft) -aspectRatio else aspectRatio
+        return clouds.filter {
+            val drawnX = it.positionX + cloudShiftX(it)
+            val body = it.halfWidth * CLOUD_BODY_FRACTION
+            !it.isFadingOut && it.opacity >= CLOUD_VISIBLE_MIN_OPACITY && it.positionY >= 0f &&
+                abs(drawnX - edge) <= body && abs(drawnX - edge * 0.5f) <= body
+        }.randomOrNull()?.positionY
+    }
+
     fun queueTouch(x: Float, y: Float) {
         pendingTouch = Pair(x, y)
     }
@@ -1041,7 +1056,8 @@ class SceneManager(
                 colorToUse,
                 configProvider.getLightningDuration(),
                 isInternalOnly = false,
-                imageAspects = lightningImageAspects
+                imageAspects = lightningImageAspects,
+                sideStartY = sideStartY()
             )
         }
     }

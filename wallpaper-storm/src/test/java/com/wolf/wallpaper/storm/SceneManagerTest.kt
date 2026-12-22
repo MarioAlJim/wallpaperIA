@@ -1315,6 +1315,37 @@ class SceneManagerTest {
     }
 
     @Test
+    fun boltsStartAtTheTopOrInsideACloud() {
+        val aspect = 1080f / 2400f
+        var fromSides = 0
+        for (count in intArrayOf(1, 2, 5, 10)) {
+            mockConfig.mockCloudDensity = count
+            val scene = SceneManager(mockContext, mockConfig)
+            scene.onSurfaceChanged(1080, 2400)
+            repeat(400) { i ->
+                if (i % 40 == 0) {
+                    scene.onReturnToView()
+                    scene.update(0.016f)
+                }
+                scene.queueTouch((i * 97 % 1080).toFloat(), (i * 211 % 2400).toFloat())
+                val known = scene.lightnings.filter { it.isActive }.toSet()
+                scene.update(1f / 30f)
+                for (bolt in scene.lightnings.filter { it.isActive && it !in known && it.parentCloud == null }) {
+                    val top = bolt.positionY + bolt.scaleY * 0.5f
+                    if (abs(top - 1f) < 0.001f) continue
+                    fromSides++
+                    assertTrue("Bolt starts at ${bolt.positionX}, $top with no cloud", scene.getClouds().any {
+                        abs(it.positionX - bolt.positionX) <= it.halfWidth && abs(it.positionY - top) <= it.scale * 0.5f
+                    })
+                    assertTrue(abs(bolt.positionX) <= aspect)
+                }
+                repeat(20) { scene.update(1f / 30f) }
+            }
+        }
+        assertTrue("Some bolts must still come from the sides", fromSides > 20)
+    }
+
+    @Test
     fun testFewerCloudsKeepsTheVisibleOnes() {
         mockConfig.mockWindIntensity = 100
         for (attempt in 0 until 50) {
