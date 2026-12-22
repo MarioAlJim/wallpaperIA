@@ -16,6 +16,13 @@ class EglHelper {
     val hasSurface: Boolean
         get() = eglSurface != EGL14.EGL_NO_SURFACE
 
+    val hasContext: Boolean
+        get() = eglContext != EGL14.EGL_NO_CONTEXT
+
+    /** A failed EGL call, with the code EGL gave for it (see [RenderRecovery]). */
+    class EglException(call: String, val eglError: Int) :
+        RuntimeException("$call failed (0x${Integer.toHexString(eglError)})")
+
     fun initEgl() {
         eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
         if (eglDisplay == EGL14.EGL_NO_DISPLAY) {
@@ -62,27 +69,22 @@ class EglHelper {
         val surfaceAttribs = intArrayOf(EGL14.EGL_NONE)
         eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, holder.surface, surfaceAttribs, 0)
         if (eglSurface == EGL14.EGL_NO_SURFACE) {
-            throw RuntimeException("eglCreateWindowSurface failed")
+            throw EglException("eglCreateWindowSurface", EGL14.eglGetError())
         }
         if (!EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) {
-            throw RuntimeException("eglMakeCurrent failed")
+            val error = EGL14.eglGetError()
+            destroySurface()
+            throw EglException("eglMakeCurrent", error)
         }
         // Explicitly vsync-locked swaps: GLRenderThread relies on eglSwapBuffers blocking on
         // vsync to pace frames when the target FPS matches the display (see FramePacing).
         EGL14.eglSwapInterval(eglDisplay, 1)
     }
 
-    fun makeCurrent() {
-        if (eglSurface != EGL14.EGL_NO_SURFACE) {
-            EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
-        }
-    }
-
-    fun swapBuffers(): Boolean {
-        if (eglSurface != EGL14.EGL_NO_SURFACE) {
-            return EGL14.eglSwapBuffers(eglDisplay, eglSurface)
-        }
-        return false
+    /** Shows the frame. Returns EGL_SUCCESS, or the EGL error when it could not be shown. */
+    fun swapBuffers(): Int {
+        if (eglSurface == EGL14.EGL_NO_SURFACE) return EGL14.EGL_BAD_SURFACE
+        return if (EGL14.eglSwapBuffers(eglDisplay, eglSurface)) EGL14.EGL_SUCCESS else EGL14.eglGetError()
     }
 
     fun destroySurface() {
