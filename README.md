@@ -1,19 +1,25 @@
-# Wallpaper Animado de Clima (Tormenta y Sol) para Android
+# Fondo Animado de Tormenta (Storm Live Wallpaper) para Android
 
-Este es un Live Wallpaper para Android desarrollado en Kotlin y C++ (OpenGL ES 3.0) que simula dos modos climáticos principales: **Tormenta** (con nubes animadas, lluvia de partículas realistas, destellos y rayos) y **Sol/Soleado** (con movimiento del sol, degradados de cielo dinámicos y siluetas de fondo).
+Fondo de pantalla animado para Android, desarrollado en Kotlin con OpenGL ES 3.0. Dibuja una **tormenta** en vivo: nubes en capas con profundidad, lluvia, viento, rayos que iluminan la escena y gotas sobre la pantalla. El fondo puede ser un cielo de solo nubes, uno de los paisajes incluidos o una foto de la galería.
 
-El proyecto está diseñado de forma modular, permitiendo un alto rendimiento (objetivo de 60 FPS) y un consumo energético controlado.
+La app funciona sin conexión: no pide permiso de internet, no tiene anuncios y no recopila datos. Está disponible en español e inglés.
+
+* **Requisitos del teléfono**: Android 7.0 (API 24) o posterior y OpenGL ES 3.0.
+* **ID de la app**: `com.teamwolf.storm`
 
 ---
 
 ## Estructura del Proyecto
 
-El proyecto está organizado en los siguientes módulos gradle:
+El proyecto está organizado en tres módulos de Gradle:
 
-* **`:app`**: Módulo principal de la aplicación. Contiene el servicio Android del Wallpaper, los perfiles de optimización y la actividad de configuración (`WallpaperSettingsActivity`) con una interfaz premium que utiliza selectores de tarjetas dinámicas con vistas de previsualización en tiempo real.
-* **`:core`**: Contiene la lógica de persistencia de configuración (`ConfigManager` y `ConfigProvider`) mediante `SharedPreferences`, modelos base y las interfaces compartidas de la escena.
-* **`:wallpaper-storm`**: Módulo dedicado al modo **Tormenta**. Incluye shaders OpenGL ES (vértice y fragmento), clases de renderizado de nubes animadas, lluvia de partículas en forma de gotas procedurales en degradado, rayos aleatorios/simultáneos y la simulación visual del viento mediante líneas cinéticas (`WindLine`).
-* **`:wallpaper-sunny`**: Módulo dedicado al modo **Soleado**. Incluye shaders y renderizadores para simular el sol, sus trayectorias arqueadas (de izquierda a derecha o aleatorias), degradados editables en el cielo y siluetas vectorizadas en parallax (colinas, haze, etc.).
+* **`:app`**: servicio del fondo de pantalla (`DynamicWallpaperService`), pantalla de ajustes con vista previa en vivo (`WallpaperSettingsActivity`), perfiles rápidos, tutorial y medición inicial del rendimiento del teléfono (`GpuBenchmark`).
+* **`:core`**: configuración guardada en `SharedPreferences` (`ConfigManager` y `ConfigProvider`), hilo de dibujo y ritmo de cuadros (`GLRenderThread` y `FramePacing`), utilidades de OpenGL y límites según la gama del teléfono (`DevicePerformance`).
+* **`:wallpaper-storm`**: la escena de tormenta. `SceneManager` controla las nubes, la lluvia, los rayos y el viento, y `StormRenderer` los dibuja. También contiene los shaders y las imágenes.
+
+### Rendimiento
+
+La app dibuja a 60 o 30 FPS, según lo que elija el usuario, y baja a 30 FPS con el ahorro de batería. En el primer inicio mide la GPU y, según la gama del teléfono, limita la resolución, los FPS y la cantidad de lluvia y nubes.
 
 ---
 
@@ -51,12 +57,21 @@ Para realizar tareas relacionadas con compilar el código y generar binarios:
   ```
 
 * **Construir el APK de producción (Release)**:
-  Genera el APK optimizado y listo para firmar en `app/build/outputs/apk/release/app-release-unsigned.apk`.
+  Genera el APK optimizado en `app/build/outputs/apk/release/`. Si existe `keystore.properties`, sale firmado como `app-release.apk`; si no, sale sin firmar como `app-release-unsigned.apk`. Para configurar la firma, copia `keystore.properties.example` como `keystore.properties` y pon tus datos. Ni ese archivo ni la clave se suben a git.
   ```bash
   # Windows
   gradlew.bat assembleRelease
   # Linux/macOS
   ./gradlew assembleRelease
+  ```
+
+* **Construir el paquete para Google Play (AAB)**:
+  Genera `app/build/outputs/bundle/release/app-release.aab`. Los pasos de publicación están en [`docs/PLAY_STORE.md`](docs/PLAY_STORE.md).
+  ```bash
+  # Windows
+  gradlew.bat bundleRelease
+  # Linux/macOS
+  ./gradlew bundleRelease
   ```
 
 ### 2. Ejecución y Despliegue en Dispositivo/Emulador
@@ -103,9 +118,6 @@ Para ejecutar las pruebas del proyecto y garantizar la estabilidad:
   
   # Módulo storm
   ./gradlew :wallpaper-storm:testDebugUnitTest
-  
-  # Módulo sunny
-  ./gradlew :wallpaper-sunny:testDebugUnitTest
   ```
 
 * **Ejecutar pruebas instrumentadas (AndroidTest)**:
@@ -131,6 +143,6 @@ Para ejecutar las pruebas del proyecto y garantizar la estabilidad:
 
 ## Notas sobre Shaders y Recursos Gráficos
 
-* **Shaders (`.vert` / `.frag`)**: Los archivos de sombreadores se encuentran bajo la carpeta `assets/shaders` de cada módulo de renderizado. En Android OpenGL ES, **no se precompilan**. Se empaquetan como archivos de texto plano dentro del APK y es el propio dispositivo Android el que los lee y compila en tiempo de ejecución (runtime) a través de la API de OpenGL ES 3.0 (aprovechando el driver de la GPU del dispositivo).
-* **Recursos Gráficos (Imágenes y XMLs)**: Las texturas (`.png`) y los vectores de la interfaz (`.xml`) son procesados y optimizados automáticamente por la herramienta **AAPT2** (Android Asset Packaging Tool) integrada dentro del flujo normal de construcción de Gradle. Al ejecutar `gradlew assembleDebug`, todo el empaquetado gráfico se realiza sin necesidad de comandos externos.
-
+* **Shaders (`.vert` / `.frag`)**: están en `wallpaper-storm/src/main/assets/shaders`. **No se precompilan**: se empaquetan como texto dentro de la app y el teléfono los compila al iniciar el fondo, así que un error en un shader no aparece al compilar el proyecto, solo al ejecutar la app.
+* **Imágenes de la escena (WebP y JPG)**: las nubes, los rayos y los fondos están en `wallpaper-storm/src/main/assets`. Gradle las empaqueta tal cual, sin optimizarlas, por lo que conviene comprimirlas antes de agregarlas.
+* **Recursos de la interfaz (XML)**: los íconos, diseños y textos están en `app/src/main/res` y los procesa **AAPT2** al compilar.
