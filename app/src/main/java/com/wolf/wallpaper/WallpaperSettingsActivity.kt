@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
@@ -17,6 +18,7 @@ import androidx.core.view.updatePadding
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.wolf.wallpaper.core.ConfigManager
+import com.wolf.wallpaper.core.DevicePerformance
 
 class WallpaperSettingsActivity : AppCompatActivity() {
 
@@ -40,6 +42,10 @@ class WallpaperSettingsActivity : AppCompatActivity() {
 
     private val bgBrightnessValues = intArrayOf(30, 60, 100)
 
+    private companion object {
+        const val BENCHMARK_DELAY_MS = 1200L
+    }
+
     private val previewPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         if (previewUpdatePending) return@OnSharedPreferenceChangeListener
         previewUpdatePending = true
@@ -49,6 +55,27 @@ class WallpaperSettingsActivity : AppCompatActivity() {
             updateQuickControls()
             livePreview?.onSettingsChanged()
         }
+    }
+
+    private val tierListener: () -> Unit = {
+        window.decorView.post { if (!isDestroyed) updateQuickControls() }
+    }
+
+    // After the screen is up, so it does not take longer to open
+    private val benchmarkRunnable = Runnable {
+        if (GpuBenchmark.runIfNeeded(this)) {
+            Toast.makeText(this, R.string.perf_measuring, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        window.decorView.postDelayed(benchmarkRunnable, BENCHMARK_DELAY_MS)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        window.decorView.removeCallbacks(benchmarkRunnable)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -120,6 +147,7 @@ class WallpaperSettingsActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         tutorialOverlay.finish()
+        DevicePerformance.removeListener(tierListener)
         getSharedPreferences(ConfigManager.PREFS_NAME, MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(previewPrefsListener)
         if (::configManager.isInitialized) {
@@ -137,6 +165,7 @@ class WallpaperSettingsActivity : AppCompatActivity() {
         livePreview = LivePreviewController(findViewById(R.id.previewSurface), configManager, this)
         setupQuickConfigControls()
         updateQuickControls()
+        DevicePerformance.addListener(tierListener)
 
         getSharedPreferences(ConfigManager.PREFS_NAME, MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(previewPrefsListener)
@@ -229,11 +258,9 @@ class WallpaperSettingsActivity : AppCompatActivity() {
     }
 
     private fun showQuickEffectsSheet() {
-        val tiers = arrayOf(
-            QuickConfigManager.EffectsTier.MAXIMUM,
-            QuickConfigManager.EffectsTier.HIGH,
-            QuickConfigManager.EffectsTier.MEDIUM,
-            QuickConfigManager.EffectsTier.LOW
+        val tiers = QuickConfigManager.availableTiers(
+            configManager.getMaxClouds(),
+            configManager.getMaxRainIntensity()
         )
         val options = tiers.map { getString(it.getDisplayNameRes()) }.toTypedArray()
         val currentTier = QuickConfigManager.evaluateEffectsTier(configManager)

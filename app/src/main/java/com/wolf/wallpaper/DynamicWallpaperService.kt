@@ -21,6 +21,7 @@ import android.view.Display
 import android.view.Surface
 import androidx.core.content.ContextCompat
 import com.wolf.wallpaper.core.ConfigManager
+import com.wolf.wallpaper.core.DevicePerformance
 import com.wolf.wallpaper.core.FramePacing
 import com.wolf.wallpaper.core.GLRenderThread
 import com.wolf.wallpaper.core.GLRenderer
@@ -75,7 +76,12 @@ class DynamicWallpaperService : WallpaperService() {
                 IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
                 ContextCompat.RECEIVER_NOT_EXPORTED
             )
+            DevicePerformance.addListener(tierListener)
         }
+
+        // The phone was measured: its frame rate cap may be a different one
+        private val mainHandler = Handler(Looper.getMainLooper())
+        private val tierListener: () -> Unit = { mainHandler.post { applyFramePacing() } }
 
         private var stormRenderer: StormRenderer? = null
 
@@ -169,6 +175,7 @@ class DynamicWallpaperService : WallpaperService() {
 
         override fun onDestroy() {
             super.onDestroy()
+            DevicePerformance.removeListener(tierListener)
             applicationContext.getSharedPreferences(ConfigManager.PREFS_NAME, MODE_PRIVATE)
                 .unregisterOnSharedPreferenceChangeListener(this)
             sensorManager?.unregisterListener(this)

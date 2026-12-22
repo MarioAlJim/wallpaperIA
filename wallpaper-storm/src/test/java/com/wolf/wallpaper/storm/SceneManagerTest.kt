@@ -73,6 +73,10 @@ class SceneManagerTest {
         var mockStormVariableDuration = 1
         override fun getStormVariableDuration(): Int = mockStormVariableDuration
         override fun getBgBrightness(): Int = mockBgBrightness
+        var mockMaxClouds = 10
+        override fun getMaxClouds(): Int = mockMaxClouds
+        var mockMaxRainIntensity = 100
+        override fun getMaxRainIntensity(): Int = mockMaxRainIntensity
     }
 
     @Test
@@ -1295,5 +1299,42 @@ class SceneManagerTest {
             scene.update(1f / 30f)
             assertTrue(scene.countVisibleClouds() >= 2)
         }
+    }
+
+    @Test
+    fun variableStorm_neverGoesOverWhatThePhoneAllows() {
+        for ((clouds, rain, drops) in listOf(Triple(10, 100, 234), Triple(6, 75, 78), Triple(4, 50, 39))) {
+            val config = MockConfigProvider().apply {
+                mockStormVariableEnabled = true
+                mockStormVariableDuration = SceneManager.DURATION_CORTA
+                mockMaxClouds = clouds
+                mockMaxRainIntensity = rain
+            }
+            val scene = SceneManager(null, config)
+            scene.onSurfaceChanged(1080, 2316)
+            var mostClouds = 0
+            var mostDrops = 0
+            repeat(60 * 240) {
+                scene.update(1f / 60f)
+                mostClouds = maxOf(mostClouds, scene.getClouds().count { !it.isFadingOut && !it.isLeaving })
+                mostDrops = maxOf(mostDrops, scene.getRainDrops().count { !it.isRetiring })
+            }
+            assertTrue("$mostClouds clouds with a limit of $clouds", mostClouds in 1..clouds)
+            assertTrue("$mostDrops drops with a limit of $drops", mostDrops in 1..drops)
+        }
+    }
+
+    @Test
+    fun limitsThatChangeWhileRunning_areApplied() {
+        val config = MockConfigProvider().apply { mockCloudDensity = 10; mockRainIntensity = 100 }
+        val scene = SceneManager(null, config)
+        scene.onSurfaceChanged(1080, 2316)
+        scene.update(1f / 60f)
+        assertEquals(234, scene.getRainDrops().count { !it.isRetiring })
+        config.mockMaxClouds = 4
+        config.mockMaxRainIntensity = 50
+        scene.update(1f / 60f)
+        assertEquals(39, scene.getRainDrops().count { !it.isRetiring })
+        assertEquals(4, scene.getClouds().count { !it.isFadingOut && !it.isLeaving })
     }
 }

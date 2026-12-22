@@ -2,6 +2,7 @@ package com.wolf.wallpaper.storm
 
 import android.content.Context
 import com.wolf.wallpaper.core.ConfigProvider
+import com.wolf.wallpaper.core.StormLimits
 import com.wolf.wallpaper.storm.StormCloud
 import kotlin.math.abs
 import kotlin.random.Random
@@ -68,8 +69,6 @@ class SceneManager(
         private const val VARIABLE_RAIN_SPEED_CALM = 35
         private const val VARIABLE_RAIN_SPEED_BURST = 85
 
-        // Cloud count mapping (density 0-100 -> cloud count, max 10)
-        private const val MAX_CLOUD_COUNT = 10
         private const val NUM_CLOUD_LAYERS = 5
 
         // Maximum cloud textures loaded in pool to optimize startup time and VRAM usage
@@ -78,7 +77,6 @@ class SceneManager(
         // Maximum lightning textures loaded in pool to optimize startup time and VRAM usage
         const val MAX_LIGHTNING_TEXTURES = 12
 
-        // Rain drop count mapping (intensity 0-100 -> drop count, max 1000)
         private const val MAX_RAIN_DROP_COUNT = 1000
 
         // Depth comparators (cached to eliminate per-frame allocations)
@@ -108,6 +106,7 @@ class SceneManager(
     
     private var cloudDensity = -1
     private var rainIntensity = -1
+    private var maxRainIntensity = 100
     private var lightningFrequency = -1
     private var cloudFlashFrequency = -1
     private var windDirection = -1
@@ -706,14 +705,18 @@ class SceneManager(
         val isVariable = configProvider.isStormVariableEnabled()
         val smoothFactor = smoothstep(stormTransitionFactor)
 
-        val targetDensity = if (isVariable) {
+        val wantedDensity = if (isVariable) {
             mixInt(VARIABLE_CLOUD_DENSITY_CALM, VARIABLE_CLOUD_DENSITY_BURST, smoothFactor)
         } else {
             configProvider.getCloudDensity()
         }
+        val targetDensity = StormLimits.limitClouds(wantedDensity, configProvider.getMaxClouds())
 
         val targetRain = if (isVariable) {
-            mixInt(VARIABLE_RAIN_INTENSITY_CALM, VARIABLE_RAIN_INTENSITY_BURST, smoothFactor)
+            minOf(
+                mixInt(VARIABLE_RAIN_INTENSITY_CALM, VARIABLE_RAIN_INTENSITY_BURST, smoothFactor),
+                configProvider.getMaxRainIntensity()
+            )
         } else {
             configProvider.getRainIntensity()
         }
@@ -794,7 +797,9 @@ class SceneManager(
         windIntensity = targetWindIntensity
         rainSpeed = targetRainSpeedVal
 
-        if (targetRain != rainIntensity) {
+        val maxRain = configProvider.getMaxRainIntensity()
+        if (targetRain != rainIntensity || maxRain != maxRainIntensity) {
+            maxRainIntensity = maxRain
             adjustRain(targetRain)
             rainIntensity = targetRain
         }
@@ -819,20 +824,7 @@ class SceneManager(
     }
 
     private fun adjustClouds(density: Int, forceRefresh: Boolean = false) {
-        val targetCount = if (density in 0..10) {
-            density
-        } else {
-            // Map 0-100 density percentage to custom cloud count (max 10)
-            when (density) {
-                0 -> 0
-                25 -> 2
-                50 -> 5
-                75 -> 8
-                90 -> 9
-                100 -> 10
-                else -> (density / 100f * MAX_CLOUD_COUNT).toInt()
-            }
-        }.coerceIn(0, MAX_CLOUD_COUNT)
+        val targetCount = StormLimits.cloudCount(density)
         targetCloudCount = targetCount
         val textureCount = getCloudTextureCount()
         
@@ -938,15 +930,12 @@ class SceneManager(
     }
 
     private fun adjustRain(intensity: Int) {
-        // Map 0-100 intensity to non-linear drops count (+25% across all modes): 0, 15, 39, 78, 234
-        val targetCount = when (intensity) {
-            0 -> 0
-            25 -> 15
-            50 -> 39
-            75 -> 78
-            100 -> 234
-            else -> (intensity / 100f * 234).toInt()
-        }.coerceIn(0, MAX_RAIN_DROP_COUNT)
+        // By number of drops: the variable storm goes through levels that are not offered, and some
+        // draw more drops than a higher one that is
+        val targetCount = minOf(
+            StormLimits.rainDropCount(intensity),
+            StormLimits.rainDropCount(maxRainIntensity)
+        )
         
         val allowFallback = configProvider.getRainSpawnMode() != 1
         // Only the first rain starts already spread over the screen. Later changes come in from

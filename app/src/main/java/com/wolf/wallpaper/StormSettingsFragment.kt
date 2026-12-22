@@ -36,6 +36,8 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.wolf.wallpaper.core.ConfigManager
+import com.wolf.wallpaper.core.DevicePerformance
+import com.wolf.wallpaper.core.StormLimits
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
@@ -65,6 +67,19 @@ class StormSettingsFragment : Fragment() {
         }
     }
 
+    // The phone was measured: offer only what it can draw
+    private val tierListener: () -> Unit = {
+        mainHandler.post {
+            val currentView = view
+            if (isAdded && currentView != null) {
+                bindQuickSyncedControls(currentView)
+                bindFrameRate(currentView)
+                refreshStormCardPreviews(currentView)
+                updateSummaries(currentView)
+            }
+        }
+    }
+
     private val pickImageLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent()
     ) { uri: android.net.Uri? ->
@@ -83,6 +98,7 @@ class StormSettingsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        DevicePerformance.removeListener(tierListener)
         context?.getSharedPreferences(ConfigManager.PREFS_NAME, Context.MODE_PRIVATE)
             ?.unregisterOnSharedPreferenceChangeListener(prefsChangeListener)
         backgroundBitmapCache.evictAll()
@@ -153,14 +169,7 @@ class StormSettingsFragment : Fragment() {
             pickImageLauncher.launch("image/*")
         }
 
-        // Rendimiento: frame rate capped at 60 FPS; battery saver forces 30 FPS.
-        val frameRateOptions = resources.getStringArray(R.array.frame_rate_options)
-        val frameRateValues = ConfigManager.FPS_OPTIONS
-        val initialFrameRateIndex = frameRateValues.indexOf(configManager.getTargetFps()).coerceAtLeast(0)
-        setupDropdown(view, R.id.spinnerFrameRate, frameRateOptions, initialFrameRateIndex) { position ->
-            configManager.setTargetFps(frameRateValues[position])
-            updateSummaries(view)
-        }
+        bindFrameRate(view)
         view.findViewById<TextView>(R.id.tvPowerSaveNotice)?.visibility =
             if (isPowerSaveMode()) View.VISIBLE else View.GONE
 
@@ -170,6 +179,20 @@ class StormSettingsFragment : Fragment() {
 
         requireContext().getSharedPreferences(ConfigManager.PREFS_NAME, Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(prefsChangeListener)
+        DevicePerformance.addListener(tierListener)
+    }
+
+    // Frame rate capped at 60 FPS, or less on slower phones; battery saver forces 30 FPS.
+    private fun bindFrameRate(view: View) {
+        val names = resources.getStringArray(R.array.frame_rate_options)
+        val offered = ConfigManager.FPS_OPTIONS.indices
+            .filter { ConfigManager.FPS_OPTIONS[it] <= DevicePerformance.spec.maxFps }
+        val values = offered.map { ConfigManager.FPS_OPTIONS[it] }
+        val options = offered.map { names[it] }.toTypedArray()
+        setupDropdown(view, R.id.spinnerFrameRate, options, values.indexOf(configManager.getTargetFps())) { position ->
+            configManager.setTargetFps(values[position])
+            updateSummaries(view)
+        }
     }
 
     /**
@@ -177,8 +200,9 @@ class StormSettingsFragment : Fragment() {
      * (QuickConfigManager profiles and quick toggles) so the detailed section stays in sync.
      */
     private fun bindQuickSyncedControls(view: View) {
-        val cloudOptions = resources.getStringArray(R.array.cloud_options)
         val cloudCounts = intArrayOf(0, 1, 2, 4, 6, 8, 10)
+        val offeredClouds = cloudCounts.count { it <= configManager.getMaxClouds() }
+        val cloudOptions = resources.getStringArray(R.array.cloud_options).copyOf(offeredClouds).requireNoNulls()
         val initialCloudIndex = getClosestCloudOptionIndex(configManager.getCloudDensity())
 
         val textViewCloudDensityValue = view.findViewById<TextView>(R.id.textViewCloudDensityValue)
@@ -339,17 +363,7 @@ class StormSettingsFragment : Fragment() {
 
     private fun getClosestCloudOptionIndex(density: Int): Int {
         val targets = intArrayOf(0, 1, 2, 4, 6, 8, 10)
-        val actualClouds = if (density > 10) {
-            when (density) {
-                25 -> 2
-                50 -> 5
-                75 -> 8
-                100 -> 10
-                else -> (density / 100f * 10).toInt()
-            }
-        } else {
-            density
-        }
+        val actualClouds = StormLimits.cloudCount(density)
         var closestIndex = 0
         var minDiff = Int.MAX_VALUE
         for (i in targets.indices) {
@@ -529,6 +543,7 @@ class StormSettingsFragment : Fragment() {
         }
 
         val rainIntensities = resources.getStringArray(R.array.rain_intensities)
+            .copyOf(configManager.getMaxRainIntensity() / 25 + 1).requireNoNulls()
         val initialRainValue = configManager.getRainIntensity()
         val initialRainProgress = (initialRainValue / 25).coerceIn(0, 4)
         setupDropdown(view, R.id.spinnerRainIntensity, rainIntensities, initialRainProgress) { position ->

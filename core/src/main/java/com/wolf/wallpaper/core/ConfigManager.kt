@@ -16,6 +16,7 @@ class ConfigManager(context: Context) : ConfigProvider {
     }
 
     init {
+        DevicePerformance.init(appContext)
         prefs.registerOnSharedPreferenceChangeListener(prefsChangeListener)
     }
 
@@ -109,10 +110,12 @@ class ConfigManager(context: Context) : ConfigProvider {
     }
 
     // Storm mode
-    override fun getCloudDensity(): Int = storm.getCloudDensity()
+    // These two and the frame rate are limited by what the phone can draw (DevicePerformance).
+    // What the user chose stays saved as it was.
+    override fun getCloudDensity(): Int = StormLimits.limitClouds(storm.getCloudDensity(), getMaxClouds())
     fun setCloudDensity(density: Int) = storm.setCloudDensity(density)
 
-    override fun getRainIntensity(): Int = storm.getRainIntensity()
+    override fun getRainIntensity(): Int = minOf(storm.getRainIntensity(), getMaxRainIntensity())
     fun setRainIntensity(intensity: Int) = storm.setRainIntensity(intensity)
 
     override fun getLightningFrequency(): Int = storm.getLightningFrequency()
@@ -190,7 +193,10 @@ class ConfigManager(context: Context) : ConfigProvider {
     override fun isSunnyGyroEnabled(): Boolean = storm.isSunnyGyroEnabled()
     fun setSunnyGyroEnabled(enabled: Boolean) = storm.setSunnyGyroEnabled(enabled)
 
-    override fun getTargetFps(): Int = storm.getTargetFps()
+    override fun getMaxClouds(): Int = DevicePerformance.spec.maxClouds
+    override fun getMaxRainIntensity(): Int = DevicePerformance.spec.maxRainIntensity
+
+    override fun getTargetFps(): Int = minOf(storm.getTargetFps(), DevicePerformance.spec.maxFps)
     fun setTargetFps(fps: Int) = storm.setTargetFps(fps)
 
     override fun getActiveEffect(): Int = 0

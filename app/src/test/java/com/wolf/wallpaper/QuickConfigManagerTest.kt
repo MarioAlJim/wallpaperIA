@@ -1,6 +1,7 @@
 package com.wolf.wallpaper
 
 import com.wolf.wallpaper.core.ConfigProvider
+import com.wolf.wallpaper.core.DevicePerformance
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -69,5 +70,22 @@ class QuickConfigManagerTest {
             mockCloudFlashEnabled = low.cloudFlashEnabled
         )
         assertEquals(QuickConfigManager.EffectsTier.LOW, QuickConfigManager.evaluateEffectsTier(config))
+    }
+
+    @Test
+    fun availableTiers_leavesOutTheProfilesThePhoneCannotDraw() {
+        fun offered(tier: Int): List<QuickConfigManager.EffectsTier> {
+            val spec = DevicePerformance.specFor(tier)
+            return QuickConfigManager.availableTiers(spec.maxClouds, spec.maxRainIntensity)
+        }
+        val all = listOf(
+            QuickConfigManager.EffectsTier.MAXIMUM,
+            QuickConfigManager.EffectsTier.HIGH,
+            QuickConfigManager.EffectsTier.MEDIUM,
+            QuickConfigManager.EffectsTier.LOW
+        )
+        assertEquals(all, offered(DevicePerformance.TIER_HIGH))
+        assertEquals(all.drop(1), offered(DevicePerformance.TIER_MEDIUM))
+        assertEquals(all.drop(2), offered(DevicePerformance.TIER_LOW))
     }
 }

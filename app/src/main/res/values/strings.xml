@@ -302,4 +302,5 @@
     <string name="tutorial_skip">Saltar tutorial</string>
     <string name="tutorial_step_counter">Paso %1$d de %2$d</string>
     <string name="tutorial_next">Siguiente</string>
+    <string name="perf_measuring">Ajustando la calidad a tu teléfono…</string>
 </resources>

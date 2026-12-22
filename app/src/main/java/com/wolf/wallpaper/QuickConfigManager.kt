@@ -98,6 +98,10 @@ object QuickConfigManager {
         )
     )
 
+    /** The profiles this phone can draw whole, from the strongest to the lightest. */
+    fun availableTiers(maxClouds: Int, maxRainIntensity: Int): List<EffectsTier> =
+        PROFILES.filterValues { it.cloudDensity <= maxClouds && it.rainIntensity <= maxRainIntensity }.keys.toList()
+
     fun evaluateEffectsTier(config: ConfigProvider): EffectsTier =
         PROFILES.entries.firstOrNull { (_, profile) -> matches(profile, config) }?.key
             ?: EffectsTier.CUSTOM

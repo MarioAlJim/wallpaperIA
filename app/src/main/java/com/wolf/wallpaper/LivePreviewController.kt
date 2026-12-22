@@ -16,6 +16,7 @@ import android.view.WindowManager
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.wolf.wallpaper.core.ConfigManager
+import com.wolf.wallpaper.core.DevicePerformance
 import com.wolf.wallpaper.core.FramePacing
 import com.wolf.wallpaper.core.GLRenderThread
 import com.wolf.wallpaper.storm.SceneManager
@@ -56,11 +57,15 @@ class LivePreviewController(
     private val scrollListener = ViewTreeObserver.OnScrollChangedListener { updateOnScreen() }
     private val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { updateOnScreen() }
 
+    // The preview waits while the phone is being measured, or both would slow each other down
+    private val tierListener: () -> Unit = { surfaceView.post { applyVisibility() } }
+
     init {
         surfaceView.holder.addCallback(this)
         surfaceView.viewTreeObserver.addOnScrollChangedListener(scrollListener)
         surfaceView.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
         lifecycleOwner.lifecycle.addObserver(this)
+        DevicePerformance.addListener(tierListener)
         attachTouch()
     }
 
@@ -141,6 +146,7 @@ class LivePreviewController(
 
     override fun onDestroy(owner: LifecycleOwner) {
         owner.lifecycle.removeObserver(this)
+        DevicePerformance.removeListener(tierListener)
         surfaceView.holder.removeCallback(this)
         if (surfaceView.viewTreeObserver.isAlive) {
             surfaceView.viewTreeObserver.removeOnScrollChangedListener(scrollListener)
@@ -194,7 +200,7 @@ class LivePreviewController(
 
     // ---- Visibility -----------------------------------------------------------------------
 
-    private fun shouldRender() = resumed && onScreen
+    private fun shouldRender() = resumed && onScreen && !DevicePerformance.benchmarkRunning
 
     private fun updateOnScreen() {
         if (!surfaceView.isLaidOut) return

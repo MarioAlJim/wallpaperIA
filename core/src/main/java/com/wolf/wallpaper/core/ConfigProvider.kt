@@ -30,4 +30,8 @@ interface ConfigProvider {
     fun getActiveEffect(): Int = 0
     fun getCustomBgVersion(): Int = 0
     fun getTargetFps(): Int = ConfigManager.DEFAULT_TARGET_FPS
+
+    // The most this phone draws, also during the variable storm
+    fun getMaxClouds(): Int = StormLimits.MAX_CLOUDS
+    fun getMaxRainIntensity(): Int = 100
 }

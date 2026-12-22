@@ -6,7 +6,9 @@ import android.opengl.GLES30
 import android.opengl.Matrix
 import android.os.SystemClock
 import com.wolf.wallpaper.core.BackgroundLoader
+import com.wolf.wallpaper.core.ColorRenderTarget
 import com.wolf.wallpaper.core.ConfigManager
+import com.wolf.wallpaper.core.DevicePerformance
 import com.wolf.wallpaper.core.GLRenderer
 import com.wolf.wallpaper.core.GLRenderUtils
 import com.wolf.wallpaper.storm.StormCloud
@@ -89,6 +91,15 @@ class StormRenderer(
 
     private var viewportWidth = 0
     private var viewportHeight = 0
+
+    // Slower phones draw into this smaller image, which is then stretched over the screen
+    private val sceneTarget = ColorRenderTarget("Storm")
+    private var renderHeight = 0
+
+    /** Ignores the resolution set for this phone, to measure what a whole frame costs. */
+    var fullResolution = false
+
+    val imagesLoaded: Boolean get() = imageLoader == null
 
     // Small prebaked noise grid sampled by storm_cloud.frag/background.frag's noise()/fbm()
     // for the Dark God Rays effect, replacing per-fragment sin()/fract() hash math.
@@ -211,6 +222,7 @@ class StormRenderer(
         GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
 
+        sceneTarget.resetAfterContextLoss()
         startLoadingImages()
 
         // Compile and link shaders
@@ -556,7 +568,19 @@ class StormRenderer(
 
     override fun onDrawFrame() {
         uploadLoadedImages()
-        drawFrame(sceneManager)
+        val scale = if (fullResolution) 1f else DevicePerformance.spec.renderScale
+        val targetHeight = (viewportHeight * scale).toInt()
+        val isScaled = scale < 1f && sceneTarget.ensure((viewportWidth * scale).toInt(), targetHeight)
+        if (isScaled) {
+            renderHeight = targetHeight
+            sceneTarget.bind()
+            drawFrame(sceneManager)
+            sceneTarget.blitToScreen(viewportWidth, viewportHeight)
+        } else {
+            sceneTarget.release()
+            renderHeight = viewportHeight
+            drawFrame(sceneManager)
+        }
     }
 
     override fun onTouchEvent(x: Float, y: Float) {
@@ -966,7 +990,7 @@ class StormRenderer(
         if (rainVertexData.size < requiredSize) {
             rainVertexData = FloatArray(requiredSize)
         }
-        val minHalfW = if (viewportHeight > 0) 2f / viewportHeight else 0f
+        val minHalfW = if (renderHeight > 0) 2f / renderHeight else 0f
         var idx = 0
         for (drop in sortedDrops) {
             val zDepth = drop.z
@@ -1108,18 +1132,19 @@ class StormRenderer(
         GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, 16, windBuffer)
         GLES30.glEnableVertexAttribArray(2)
 
+        val lineScale = if (viewportHeight > 0) renderHeight.toFloat() / viewportHeight else 1f
         if (countFar > 0) {
             GLES30.glLineWidth(1.0f)
             GLES30.glDrawArrays(GLES30.GL_LINES, 0, countFar * 2)
         }
 
         if (countMedium > 0) {
-            GLES30.glLineWidth(2.0f)
+            GLES30.glLineWidth(maxOf(1.0f, 2.0f * lineScale))
             GLES30.glDrawArrays(GLES30.GL_LINES, countFar * 2, countMedium * 2)
         }
 
         if (countNear > 0) {
-            GLES30.glLineWidth(3.0f)
+            GLES30.glLineWidth(maxOf(1.0f, 3.0f * lineScale))
             GLES30.glDrawArrays(GLES30.GL_LINES, (countFar + countMedium) * 2, countNear * 2)
         }
 
@@ -1514,6 +1539,7 @@ class StormRenderer(
     override fun onSurfaceDestroyed() {
         imageLoader?.cancel()
         imageLoader = null
+        sceneTarget.release()
         deleteTextureArray(cloudTextures)
         deleteTextureArray(lightningTextures)
 
