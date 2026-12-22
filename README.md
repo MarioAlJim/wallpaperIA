@@ -4,7 +4,7 @@ Fondo de pantalla animado para Android, desarrollado en Kotlin con OpenGL ES 3.0
 
 La app funciona sin conexión: no pide permiso de internet, no tiene anuncios y no recopila datos. Está disponible en español e inglés.
 
-* **Requisitos del teléfono**: Android 7.0 (API 24) o posterior y OpenGL ES 3.0.
+* **Requisitos del teléfono**: Android 12 (API 31) o posterior y OpenGL ES 3.0.
 * **ID de la app**: `com.teamwolf.storm`
 
 ---

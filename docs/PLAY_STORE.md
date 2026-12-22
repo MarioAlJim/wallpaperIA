@@ -7,7 +7,7 @@
 | ID de paquete (`applicationId`) | `com.teamwolf.storm` (**permanente**: no se puede cambiar tras la primera subida) |
 | Versión | `versionCode 1` / `versionName 1.0.0` (sube `versionCode` en cada actualización) |
 | Nombre en el teléfono | ES: *Fondo Animado de Tormenta* · EN: *Storm Live Wallpaper* |
-| SDK | minSdk 24 · targetSdk 36 |
+| SDK | minSdk 31 · targetSdk 36 |
 | Archivo a subir | `app/build/outputs/bundle/release/app-release.aab` |
 | Firma | Clave de subida `keystore/release.jks` (no está en git). Activa **Play App Signing** al crear la app. |
 

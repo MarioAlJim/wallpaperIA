@@ -27,7 +27,7 @@ android {
     defaultConfig {
         // Permanent Play Store identity: never change after the first upload.
         applicationId = "com.teamwolf.storm"
-        minSdk = 24
+        minSdk = 31
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
