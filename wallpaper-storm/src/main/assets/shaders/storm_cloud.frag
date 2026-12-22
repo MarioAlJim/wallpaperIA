@@ -37,6 +37,12 @@ uniform vec3 uFlashLightColor[MAX_FLASH_LIGHTS];     // Already scaled by its in
 uniform highp vec2 uCloudSize;                       // Drawn size, negative width when mirrored
 const float NOISE_TEX_SIZE = 64.0;
 
+// Bolts outside the clouds, from end to end in screen-height units
+const int MAX_BOLTS = 6;
+uniform int uBoltCount;
+uniform highp vec4 uBoltEnds[MAX_BOLTS]; // Top x, y and bottom x, y
+uniform float uBoltLevel[MAX_BOLTS];     // Brightness compared to the strongest one
+
 out vec4 fragColor;
 
 float noise(highp vec2 p) {
@@ -129,6 +135,19 @@ vec3 GetFlashLight(highp vec2 screenPos, highp vec2 uv, float luma) {
     return total;
 }
 
+// Share of the light of the bolts that gets here: a lot right next to one, little far away
+float GetBoltNearness(highp vec2 screenPos) {
+    float nearness = 0.0;
+    for (int i = 0; i < uBoltCount; i++) {
+        highp vec2 bolt = uBoltEnds[i].zw - uBoltEnds[i].xy;
+        highp vec2 toPoint = screenPos - uBoltEnds[i].xy;
+        highp float along = clamp(dot(toPoint, bolt) / max(dot(bolt, bolt), 0.0001), 0.0, 1.0);
+        highp vec2 gap = toPoint - bolt * along;
+        nearness = max(nearness, uBoltLevel[i] / (1.0 + 8.0 * dot(gap, gap)));
+    }
+    return 0.28 + 1.12 * nearness;
+}
+
 void main() {
     highp vec2 ndc = vScreenPos.xy / vScreenPos.w;
 
@@ -173,8 +192,13 @@ void main() {
     // Background brightness scaling: at low brightness, clouds are dimmed to match the dark night/storm sky
     baseColor *= uBgBrightness;
 
+    highp vec2 screenPos = vec2(ndc.x * uAspectRatio, ndc.y);
+
     // Light of the bolts outside the cloud
-    vec3 flashLight = texColor.rgb * uFlashColor * uFlashIntensity * 1.5;
+    vec3 flashLight = vec3(0.0);
+    if (uBoltCount > 0) {
+        flashLight = texColor.rgb * uFlashColor * uFlashIntensity * 1.5 * GetBoltNearness(screenPos);
+    }
 
     vec3 finalColor = baseColor + flashLight;
 
@@ -184,7 +208,6 @@ void main() {
 
     if (uFlashLightCount > 0) {
         float luma = dot(texColor.rgb, vec3(0.333));
-        highp vec2 screenPos = vec2(ndc.x * uAspectRatio, ndc.y);
         vec3 light = GetFlashLight(screenPos, vTexCoord, luma) * texColor.rgb * 4.4;
         // Soft shoulder: strong light approaches white instead of clipping into a flat patch
         finalColor += (vec3(1.0) - clamp(finalColor, 0.0, 1.0)) * (vec3(1.0) - exp(-light));

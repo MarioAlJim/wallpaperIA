@@ -55,9 +55,9 @@ class StormRenderer(
 
         // Must match MAX_FLASH_LIGHTS in each shader
         private const val CLOUD_FLASH_LIGHTS = 3
+        private const val CLOUD_BOLTS = 6 // MAX_BOLTS
         private const val BG_FLASH_LIGHTS = 4
 
-        // How far the light of a flash travels, relative to the size of its cloud
         // Rain lines, in units of half the screen height
         private const val RAIN_FAR_HALF_WIDTH = 0.0016f
         private const val RAIN_NEAR_HALF_WIDTH = 0.0052f
@@ -65,6 +65,7 @@ class StormRenderer(
         private const val RAIN_NEAR_OPACITY = 0.50f
         private const val RAIN_LINE_STRETCH = 1.5f
 
+        // How far the light of a flash travels, relative to the size of its cloud
         private const val FLASH_RADIUS_PER_SCALE = 1.25f
         private const val BG_FLASH_RADIUS_FACTOR = 1.3f
 
@@ -141,6 +142,9 @@ class StormRenderer(
     private var cloudLightningPosHandle = -1
     private var cloudNoiseTextureHandle = -1
     private var cloudBgBrightnessHandle = -1
+    private var cloudBoltCountHandle = -1
+    private var cloudBoltEndsHandle = -1
+    private var cloudBoltLevelHandle = -1
     private var cloudFlashLightCountHandle = -1
     private var cloudFlashLightPosHandle = -1
     private var cloudFlashLightColorHandle = -1
@@ -356,6 +360,9 @@ class StormRenderer(
         cloudLightningPosHandle = GLES30.glGetUniformLocation(cloudProgram, "uLightningPos")
         cloudNoiseTextureHandle = GLES30.glGetUniformLocation(cloudProgram, "uNoiseTexture")
         cloudBgBrightnessHandle = GLES30.glGetUniformLocation(cloudProgram, "uBgBrightness")
+        cloudBoltCountHandle = GLES30.glGetUniformLocation(cloudProgram, "uBoltCount")
+        cloudBoltEndsHandle = GLES30.glGetUniformLocation(cloudProgram, "uBoltEnds")
+        cloudBoltLevelHandle = GLES30.glGetUniformLocation(cloudProgram, "uBoltLevel")
         cloudFlashLightCountHandle = GLES30.glGetUniformLocation(cloudProgram, "uFlashLightCount")
         cloudFlashLightPosHandle = GLES30.glGetUniformLocation(cloudProgram, "uFlashLightPos")
         cloudFlashLightColorHandle = GLES30.glGetUniformLocation(cloudProgram, "uFlashLightColor")
@@ -607,6 +614,35 @@ class StormRenderer(
         GLES30.glUniform2f(handle, centerX / aspectRatio, centerY)
     }
 
+    private val boltEndsScratch = FloatArray(CLOUD_BOLTS * 4)
+    private val boltLevelScratch = FloatArray(CLOUD_BOLTS)
+
+    /** Sends both ends of every bolt in [flash] as drawn, so the clouds know how close they are. */
+    private fun uploadBolts(flash: LightningFlashAggregate) {
+        var count = 0
+        if (flash.maxIntensity > 0f) {
+            for (bolt in sceneManager.lightnings) {
+                if (!bolt.isActive || bolt.isInternalOnly || count == CLOUD_BOLTS) continue
+                // It hangs from its top end, which is also the center of its rotation
+                val angle = Math.toRadians(bolt.rotationAngle.toDouble()).toFloat()
+                val length = bolt.scaleY * bolt.growthProgress
+                val topX = lightningDrawX(bolt)
+                val topY = lightningDrawY(bolt) + bolt.scaleY * 0.5f
+                boltEndsScratch[count * 4] = topX
+                boltEndsScratch[count * 4 + 1] = topY
+                boltEndsScratch[count * 4 + 2] = topX + length * sin(angle)
+                boltEndsScratch[count * 4 + 3] = topY - length * cos(angle)
+                boltLevelScratch[count] = bolt.intensity / flash.maxIntensity
+                count++
+            }
+        }
+        GLES30.glUniform1i(cloudBoltCountHandle, count)
+        if (count > 0) {
+            GLES30.glUniform4fv(cloudBoltEndsHandle, count, boltEndsScratch, 0)
+            GLES30.glUniform1fv(cloudBoltLevelHandle, count, boltLevelScratch, 0)
+        }
+    }
+
     /** Fills the scratch arrays with the [limit] strongest lights seen by [target], or by the sky if null. */
     private fun selectFlashLights(target: StormCloud?, limit: Int) {
         flashScratchCount = 0
@@ -754,7 +790,8 @@ class StormRenderer(
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, noiseTexture)
         GLES30.glUniform1i(cloudNoiseTextureHandle, 1)
 
-        // The bolts light every cloud the same way
+        // The bolts light up the most what is closest to them
+        uploadBolts(globalLightningFlash)
         val boltCount = globalLightningFlash.activeCount
         GLES30.glUniform1f(flashIntensityHandle, globalLightningFlash.maxIntensity.coerceIn(0f, 1.5f))
         GLES30.glUniform3f(
@@ -917,6 +954,17 @@ class StormRenderer(
         GLES30.glDisableVertexAttribArray(3)
     }
 
+    private fun putRainVertex(start: Int, x: Float, y: Float, depth: Float, u: Float, v: Float, opacity: Float): Int {
+        val data = rainVertexData
+        data[start] = x
+        data[start + 1] = y
+        data[start + 2] = depth
+        data[start + 3] = u
+        data[start + 4] = v
+        data[start + 5] = opacity
+        return start + 6
+    }
+
     private fun drawWindLines(windLines: List<WindLine>) {
         if (windLines.isEmpty()) return
 
@@ -954,17 +1002,6 @@ class StormRenderer(
             vertexData[idx++] = line.positionY
             vertexData[idx++] = line.z
             vertexData[idx++] = lineAlpha
-    private fun putRainVertex(start: Int, x: Float, y: Float, depth: Float, u: Float, v: Float, opacity: Float): Int {
-        val data = rainVertexData
-        data[start] = x
-        data[start + 1] = y
-        data[start + 2] = depth
-        data[start + 3] = u
-        data[start + 4] = v
-        data[start + 5] = opacity
-        return start + 6
-    }
-
 
             // End vertex
             vertexData[idx++] = line.positionX + line.dirX * line.length
