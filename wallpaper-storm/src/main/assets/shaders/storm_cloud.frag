@@ -28,6 +28,13 @@ uniform float uBgBrightness;
 // Dark God Rays shadowing. Sampling a texture (hardware-filtered) replaces the
 // per-fragment sin()/fract() hash math previously used to compute value noise.
 uniform sampler2D uNoiseTexture;
+
+// Discharges inside this cloud or a nearby one. Positions and radii are in screen-height units.
+const int MAX_FLASH_LIGHTS = 3;
+uniform int uFlashLightCount;
+uniform highp vec3 uFlashLightPos[MAX_FLASH_LIGHTS]; // x, y, radius
+uniform vec3 uFlashLightColor[MAX_FLASH_LIGHTS];     // Already scaled by its intensity
+uniform highp vec2 uCloudSize;                       // Drawn size, negative width when mirrored
 const float NOISE_TEX_SIZE = 64.0;
 
 out vec4 fragColor;
@@ -76,6 +83,52 @@ float GetDarkGodRays(highp vec2 uv, highp vec2 lightPos, float flashIntensity, h
     return 1.0 - (shadow * decay * flashIntensity * 0.75);
 }
 
+// Light of the discharges that reaches this point. It fades with distance and is absorbed by the
+// cloud mass it crosses on the way, so thick parts stay dark and thin ones let the glow through.
+vec3 GetFlashLight(highp vec2 screenPos, highp vec2 uv, float luma) {
+    const int STEPS = 4;
+
+    // Brightness of this fold against its surroundings: brings out the shape of the cloud
+    vec4 around = textureLod(uTexture, uv, 5.0);
+    float aroundLuma = dot(around.rgb, vec3(0.333)) / max(around.a, 0.05);
+    float fold = clamp(luma / max(aroundLuma, 0.08), 0.0, 1.7);
+    fold *= fold;
+
+    // Uneven reach, so the glow follows the billows instead of drawing a perfect circle
+    float billow = fbm(uv * vec2(9.0, 5.0)) * 1.15;
+
+    vec3 total = vec3(0.0);
+    for (int i = 0; i < uFlashLightCount; i++) {
+        highp vec2 toLight = uFlashLightPos[i].xy - screenPos;
+        float reach = length(toLight) / uFlashLightPos[i].z * (0.55 + 0.9 * billow);
+        if (reach >= 1.0) continue;
+
+        highp vec2 uvStep = toLight / vec2(uCloudSize.x, -uCloudSize.y) / float(STEPS);
+        highp vec2 samplePos = uv;
+        float mass = 0.0;
+        for (int s = 0; s < STEPS; s++) {
+            samplePos += uvStep;
+            // Coarse mip level: soft shadows, and cheaper than full resolution reads
+            vec4 cloud = textureLod(uTexture, samplePos, 2.0);
+            // Darker parts of the texture are the thicker ones (its color is premultiplied)
+            mass += smoothstep(0.15, 0.85, cloud.a - dot(cloud.rgb, vec3(0.333)));
+        }
+        float absorbed = exp(-mass * (0.12 + reach * 1.3));
+
+        float edge = 1.0 - reach * reach;
+        float falloff = edge * edge / (1.0 + 10.0 * reach * reach);
+
+        // Right at the source the light burns towards white whatever its color is
+        float core = exp(-reach * reach * 55.0);
+        vec3 color = uFlashLightColor[i];
+        float strength = max(color.r, max(color.g, color.b));
+        color = mix(color, vec3(strength), core * 0.3);
+
+        total += color * falloff * absorbed * mix(fold, 1.0, core * 0.5);
+    }
+    return total;
+}
+
 void main() {
     highp vec2 ndc = vScreenPos.xy / vScreenPos.w;
 
@@ -120,7 +173,7 @@ void main() {
     // Background brightness scaling: at low brightness, clouds are dimmed to match the dark night/storm sky
     baseColor *= uBgBrightness;
 
-    // Add internal lightning illumination
+    // Light of the bolts outside the cloud
     vec3 flashLight = texColor.rgb * uFlashColor * uFlashIntensity * 1.5;
 
     vec3 finalColor = baseColor + flashLight;
@@ -128,6 +181,14 @@ void main() {
     // Apply Dark God Rays shadowing
     float darkRay = GetDarkGodRays(ndc, uLightningPos, uFlashIntensity, uTime, uAspectRatio);
     finalColor *= darkRay;
+
+    if (uFlashLightCount > 0) {
+        float luma = dot(texColor.rgb, vec3(0.333));
+        highp vec2 screenPos = vec2(ndc.x * uAspectRatio, ndc.y);
+        vec3 light = GetFlashLight(screenPos, vTexCoord, luma) * texColor.rgb * 4.4;
+        // Soft shoulder: strong light approaches white instead of clipping into a flat patch
+        finalColor += (vec3(1.0) - clamp(finalColor, 0.0, 1.0)) * (vec3(1.0) - exp(-light));
+    }
 
     fragColor = vec4(finalColor, texColor.a * uOpacity);
 }

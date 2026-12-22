@@ -51,16 +51,21 @@ class StormCloud(
     val speedZFactor: Float
         get() = 0.15f + ((z - 0.3f) / 0.7f) * 1.30f
 
-    var flashIntensity: Float = 0f
-        private set
+    private val flash = CloudFlash()
+    val flashIntensity: Float
+        get() = flash.intensity
+
+    // Source of the flash light relative to the cloud's center, in screen units
+    val flashOffsetX: Float
+        get() = flash.x * 2f * halfWidth
+    val flashOffsetY: Float
+        get() = flash.y * scale
+
     val flashColor: FloatArray = floatArrayOf(1.0f, 1.0f, 1.0f)
     
-    private var flashTimer = 0f
-    private var flashDuration = 0f
     private var timeSinceLastFlash = 0f
     private var nextFlashDelay = 0f
     private var delayFrequency = 0 // Frequency that nextFlashDelay was computed for
-    private var isFlashActive = false
 
     companion object {
         // The quad spans [-0.5, 0.5] and is drawn 2.4 times wider than the scale
@@ -152,33 +157,13 @@ class StormCloud(
                 timeSinceLastFlash = waitProgress * nextFlashDelay
                 delayFrequency = flashFrequency
             }
-            if (isFlashActive) {
-                flashTimer += deltaTime
-                if (flashTimer >= flashDuration) {
-                    isFlashActive = false
-                    flashIntensity = 0f
-                } else {
-                    // Realistic double flash effect
-                    val progress = flashTimer / flashDuration
-                    flashIntensity = if (progress < 0.15f) {
-                        progress / 0.15f
-                    } else if (progress < 0.35f) {
-                        1.0f - (progress - 0.15f) / 0.20f
-                    } else if (progress < 0.55f) {
-                        (progress - 0.35f) / 0.20f * 0.8f
-                    } else {
-                        (1.0f - (progress - 0.55f) / 0.45f) * 0.8f
-                    }
-                }
+            if (flash.isActive) {
+                flash.update(deltaTime)
             } else {
                 timeSinceLastFlash += deltaTime
                 if (timeSinceLastFlash >= nextFlashDelay) {
-                    isFlashActive = true
-                    flashTimer = 0f
-                    val baseMin = 0.24f
-                    val baseMax = 0.39f
-                    flashDuration = Random.nextFloat() * (baseMax - baseMin) + baseMin
-                    
+                    flash.start()
+
                     if (flashColorIndex == 6) {
                         val r = Random.nextFloat()
                         val g = Random.nextFloat()
@@ -198,8 +183,7 @@ class StormCloud(
                 }
             }
         } else {
-            isFlashActive = false
-            flashIntensity = 0f
+            flash.stop()
             nextFlashDelay = 0f
             delayFrequency = 0
             timeSinceLastFlash = 0f

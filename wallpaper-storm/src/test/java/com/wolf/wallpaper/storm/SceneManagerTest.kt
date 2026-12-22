@@ -119,9 +119,9 @@ class SceneManagerTest {
         val sceneManager = SceneManager(mockContext, mockConfig)
         sceneManager.onSurfaceChanged(1080, 1920)
 
-        // Case 1: Intensity 0 -> 0 rain drops
+        // Case 1: Intensity 0 -> 0 rain drops, once the ones on screen finish their fall
         mockConfig.mockRainIntensity = 0
-        sceneManager.update(0.016f)
+        repeat(100) { sceneManager.update(0.1f) }
         assertEquals(0, sceneManager.getRainDrops().size)
 
         // Case 2: Intensity 50 -> 39 rain drops
@@ -229,27 +229,20 @@ class SceneManagerTest {
         val sceneManager = SceneManager(mockContext, mockConfig)
         val textureCount = 5
         
-        // 1. Check standard trigger alternation
+        // Random order, but never the same image twice in a row and every one gets used
         val indices = mutableListOf<Int>()
-        for (i in 0 until 10) {
-            sceneManager.lightning.trigger(1.0f, textureCount, 0)
+        for (i in 0 until 200) {
+            if (i % 2 == 0) {
+                sceneManager.lightning.trigger(1.0f, textureCount, 0)
+            } else {
+                sceneManager.lightning.triggerAt(0f, 0f, 1.0f, textureCount, 0)
+            }
             indices.add(sceneManager.lightning.selectedTextureIndex)
         }
-        
-        for (i in 0 until 9) {
-            assertEquals((indices[i] + 1) % textureCount, indices[i + 1])
+        for (i in 0 until indices.size - 1) {
+            assertTrue(indices[i] != indices[i + 1])
         }
-
-        // 2. Check interactive trigger (triggerAt) alternation
-        val interactiveIndices = mutableListOf<Int>()
-        for (i in 0 until 10) {
-            sceneManager.lightning.triggerAt(0f, 0f, 1.0f, textureCount, 0)
-            interactiveIndices.add(sceneManager.lightning.selectedTextureIndex)
-        }
-        
-        for (i in 0 until 9) {
-            assertEquals((interactiveIndices[i] + 1) % textureCount, interactiveIndices[i + 1])
-        }
+        assertEquals((0 until textureCount).toSet(), indices.toSet())
     }
 
     @Test
@@ -257,10 +250,35 @@ class SceneManagerTest {
         val sceneManager = SceneManager(mockContext, mockConfig)
         for (i in 0 until 100) {
             sceneManager.lightning.trigger(1.0f, 1, 0)
-            assertTrue("ScaleY should be in range [0.60f, 3.00f]", sceneManager.lightning.scaleY in 0.60f..3.01f)
-            assertTrue("ScaleX should be set correctly", sceneManager.lightning.scaleX in 0.36f..1.81f)
+            assertTrue("ScaleY should be in range [0.60f, 1.70f]", sceneManager.lightning.scaleY in 0.60f..1.71f)
+            assertTrue("ScaleX should be set correctly", sceneManager.lightning.scaleX in 0.36f..1.03f)
             assertEquals("Aspect ratio should be exactly 0.6", 0.6f, sceneManager.lightning.scaleX / sceneManager.lightning.scaleY, 1e-4f)
             assertTrue("Rotation angle should be in bounds [-45, 45]", sceneManager.lightning.rotationAngle in -45f..45f)
+        }
+    }
+
+    @Test
+    fun testLightningKeepsImageProportions() {
+        val aspects = floatArrayOf(0.36f, 0.45f, 0.56f, 0.78f, 1.0f)
+        val screenAspect = 0.45f
+        val cloud = StormCloud(0, 0f, 0.5f, 1f, 1.4f, 1f, 0)
+        val bolt = Lightning()
+        repeat(300) {
+            when (it % 3) {
+                0 -> {
+                    bolt.trigger(screenAspect, aspects.size, 0, imageAspects = aspects)
+                    assertTrue(bolt.scaleY <= Lightning.MAX_EDGE_BOLT_LENGTH + 1e-4f)
+                    assertTrue(bolt.scaleX <= 2f * screenAspect * Lightning.MAX_BOLT_WIDTH + 1e-4f)
+                }
+                1 -> bolt.triggerAt(0f, 0f, screenAspect, aspects.size, 0, imageAspects = aspects)
+                else -> {
+                    cloud.z = 0.3f + 0.7f * (it / 300f)
+                    bolt.triggerFromCloud(cloud, screenAspect, aspects.size, 0, imageAspects = aspects)
+                    assertTrue(bolt.scaleY <= Lightning.MAX_CLOUD_BOLT_LENGTH * cloud.z + 1e-4f)
+                    assertTrue(bolt.scaleX <= 2f * screenAspect * Lightning.MAX_BOLT_WIDTH + 1e-4f)
+                }
+            }
+            assertEquals(aspects[bolt.selectedTextureIndex], bolt.scaleX / bolt.scaleY, 1e-3f)
         }
     }
 
@@ -292,15 +310,79 @@ class SceneManagerTest {
         // At start (age = 0f), growthProgress should be exactly 0.0f
         assertEquals(0.0f, sceneManager.lightning.growthProgress)
         
-        // Update halfway through the 20% growth window
-        val halfGrowthTime = sceneManager.lightning.duration * 0.10f
-        sceneManager.lightning.update(halfGrowthTime)
-        assertTrue("Growth progress should be around 0.5", sceneManager.lightning.growthProgress in 0.45f..0.55f)
-        
-        // Update past the 20% growth threshold
-        val restTime = sceneManager.lightning.duration * 0.20f
-        sceneManager.lightning.update(restTime)
+        // Halfway through the 0.05s it takes to reach its full length
+        sceneManager.lightning.update(0.025f)
+        assertEquals(0.5f, sceneManager.lightning.growthProgress, 0.01f)
+
+        sceneManager.lightning.update(0.03f)
         assertEquals("Growth progress should reach exactly 1.0", 1.0f, sceneManager.lightning.growthProgress)
+    }
+
+    @Test
+    fun testLightningFlickerStartsStrongAndEndsDark() {
+        for (percentage in intArrayOf(0, 30, 50, 100)) {
+            repeat(100) {
+                val bolt = Lightning()
+                bolt.trigger(1.0f, 1, 0, durationPercentage = percentage)
+                assertEquals(0f, bolt.intensity, 0f)
+                val step = 1f / 240f
+                var time = 0f
+                var peakTime = -1f
+                var last = 0f
+                while (bolt.isActive) {
+                    bolt.update(step)
+                    if (!bolt.isActive) break
+                    time += step
+                    assertTrue(bolt.intensity in 0f..1f)
+                    if (peakTime < 0f && bolt.intensity > 0.8f) peakTime = time
+                    last = bolt.intensity
+                }
+                assertTrue("Lit up late: $peakTime", peakTime in 0f..0.06f)
+                assertTrue("Cut off at $last", last < 0.1f)
+            }
+        }
+    }
+
+    @Test
+    fun testRainChangesNeverPopMidScreen() {
+        mockConfig.mockRainIntensity = 50
+        val sceneManager = SceneManager(mockContext, mockConfig)
+        sceneManager.onSurfaceChanged(1080, 1920)
+        repeat(300) { sceneManager.update(1f / 60f) }
+
+        fun falling() = sceneManager.getRainDrops().filter { !it.isWaiting && it.positionY in -1f..1f }
+
+        // Less rain: what is on screen finishes its fall, and then only the new amount is left
+        val before = falling()
+        assertTrue(before.isNotEmpty())
+        mockConfig.mockRainIntensity = 25
+        sceneManager.update(1f / 60f)
+        val after = sceneManager.getRainDrops().toSet()
+        assertTrue(before.all { it in after })
+        repeat(600) { sceneManager.update(1f / 60f) }
+        assertEquals(15, sceneManager.getRainDrops().size)
+
+        // More rain: the new drops wait for their turn instead of showing up on screen
+        val known = sceneManager.getRainDrops().toSet()
+        mockConfig.mockRainIntensity = 100
+        sceneManager.update(0f)
+        val added = sceneManager.getRainDrops().filter { it !in known }
+        assertEquals(234 - 15, added.size)
+        assertTrue(added.all { it.isWaiting })
+    }
+
+    @Test
+    fun testCloudRainFollowsItsCloudOnSwipe() {
+        mockConfig.mockRainIntensity = 100
+        mockConfig.mockCloudDensity = 50
+        val sceneManager = SceneManager(mockContext, mockConfig)
+        sceneManager.onSurfaceChanged(1080, 1920)
+        sceneManager.setCloudParallax(1f, 0f)
+        for (drop in sceneManager.getRainDrops()) {
+            val cloud = drop.parentCloud
+            val expected = if (cloud == null) 0f else sceneManager.cloudShiftX(cloud)
+            assertEquals(expected, sceneManager.rainShiftX(drop), 1e-5f)
+        }
     }
 
     @Test
@@ -428,15 +510,11 @@ class SceneManagerTest {
             val maxExpectedLength = 0.1386f * drop.z + 0.001f
             assertTrue("Length (${drop.length}) should be scaled by z", drop.length in minExpectedLength..maxExpectedLength)
             
-            // 3. Velocity should be constant (not scaled by z)
-            // baseSpeed = Random.nextFloat() * 1.5f + 3.0f -> range [3.0, 4.5]
-            // speedFactor = 0.3f + (rainSpeed / 100f) * 0.6f
-            // For rainSpeed = 50f: speedFactor = 0.3f + 0.3f = 0.6f
-            // speed = baseSpeed * speedFactor
+            // 3. Closer drops fall faster: baseSpeed = [3.6, 4.4] * (0.55 + 0.75 * z), and
+            // speedFactor = 0.6 for rainSpeed = 50
             val speed = kotlin.math.sqrt(drop.velocityX * drop.velocityX + drop.velocityY * drop.velocityY)
-            val expectedMinSpeed = 3.0f * 0.6f
-            val expectedMaxSpeed = 5.0f * 0.6f
-            assertTrue("Speed ($speed) should be in range [${expectedMinSpeed}, ${expectedMaxSpeed}]", speed in (expectedMinSpeed - 0.05f)..(expectedMaxSpeed + 0.05f))
+            val depthSpeed = 0.6f * (0.55f + 0.75f * drop.z)
+            assertTrue("Speed ($speed) out of range for z ${drop.z}", speed in 3.59f * depthSpeed..4.41f * depthSpeed)
         }
     }
 

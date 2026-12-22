@@ -27,6 +27,10 @@ class RainDrop(
         // double precision and back for no benefit — this constant keeps the conversion in
         // Float end to end.
         private const val DEG_TO_RAD_F = (Math.PI / 180.0).toFloat()
+
+        // Closer drops cross the screen faster: from 0.7x at the back (z = 0.2) to 1.3x at the front
+        private fun randomBaseSpeed(z: Float): Float =
+            (3.6f + Random.nextFloat() * 0.8f) * (0.55f + 0.75f * z)
     }
 
     var z: Float = 1.0f
@@ -35,6 +39,16 @@ class RainDrop(
     var spawnY: Float = 1.05f
     var spawnFromCloud: Boolean = false
     var parentCloud: StormCloud? = null
+
+    // Depth of the cloud it fell from: the drop is drawn with that cloud's parallax offset
+    var cloudDepth: Float = 1.0f
+
+    // No longer needed: it finishes its fall and is then removed instead of starting over
+    var isRetiring: Boolean = false
+
+    // Not on screen: waiting for its turn to fall, or for a cloud to fall from
+    val isWaiting: Boolean
+        get() = spawnDelay > 0f || length == 0f
     var dirRatio: Float = 0f
     private var baseSpeed: Float = 0f
     private var angleOffset: Float = 0f
@@ -100,7 +114,8 @@ class RainDrop(
 
     private fun resetCloudRain(spawnCloud: StormCloud, aspectRatio: Float, windAngle: Float, rainSpeed: Float, startOnScreen: Boolean, existingProjectedX: FloatArray, activeCount: Int) {
         z = spawnCloud.z
-        baseSpeed = Random.nextFloat() * 2.0f + 3.0f // range [3.0, 5.0]
+        cloudDepth = spawnCloud.z
+        baseSpeed = randomBaseSpeed(z)
         angleOffset = (Random.nextFloat() * 2f - 1f) * 4.5f // +/- 4.5 degrees deviation
         
         updateVelocity(windAngle, rainSpeed)
@@ -175,7 +190,7 @@ class RainDrop(
 
     private fun resetEdgeRain(aspectRatio: Float, windAngle: Float, rainSpeed: Float, startOnScreen: Boolean, allowFallbackToEdge: Boolean, existingProjectedX: FloatArray, activeCount: Int) {
         z = Random.nextFloat() * 0.8f + 0.2f
-        baseSpeed = Random.nextFloat() * 2.0f + 3.0f // range [3.0, 5.0]
+        baseSpeed = randomBaseSpeed(z)
         angleOffset = (Random.nextFloat() * 2f - 1f) * 4.5f // +/- 4.5 degrees deviation
         
         updateVelocity(windAngle, rainSpeed)

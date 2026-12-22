@@ -33,6 +33,12 @@ uniform float uBgBrightness;
 // Dark God Rays shadowing. Sampling a texture (hardware-filtered) replaces the
 // per-fragment sin()/fract() hash math previously used to compute value noise.
 uniform sampler2D uNoiseTexture;
+
+// Discharges inside the clouds, whose glow also reaches the sky behind them
+const int MAX_FLASH_LIGHTS = 4;
+uniform int uFlashLightCount;
+uniform highp vec3 uFlashLightPos[MAX_FLASH_LIGHTS]; // x, y, radius, in screen-height units
+uniform vec3 uFlashLightColor[MAX_FLASH_LIGHTS];     // Already scaled by its intensity
 const float NOISE_TEX_SIZE = 64.0;
 
 out vec4 fragColor;
@@ -328,6 +334,13 @@ void main() {
     // even in the darkest parts of the scene.
     if (uScreenDropletsEnabled > 0.5 && droplet.w > 0.5) {
         finalColor += baseTexColor * droplet.z * 0.9 * clamp(uBgBrightness, 0.35, 1.5);
+    }
+
+    for (int i = 0; i < uFlashLightCount; i++) {
+        highp vec2 toLight = uFlashLightPos[i].xy - vec2(vScreenPos.x * uAspectRatio, vScreenPos.y);
+        highp float reach2 = dot(toLight, toLight) / (uFlashLightPos[i].z * uFlashLightPos[i].z);
+        float edge = max(1.0 - reach2, 0.0);
+        finalColor += baseTexColor * uFlashLightColor[i] * (edge * edge * 0.30);
     }
 
     fragColor = vec4(finalColor, 1.0);

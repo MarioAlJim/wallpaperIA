@@ -11,6 +11,10 @@ import com.wolf.wallpaper.core.StormObject
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
 
 class StormRenderer(
     private val context: Context,
@@ -40,6 +44,19 @@ class StormRenderer(
     companion object {
         private const val CLOUD_BG_DISPLAY_TIME = 15.0f
         private const val CLOUD_BG_TRANSITION_TIME = 3.5f
+
+        // Must match MAX_FLASH_LIGHTS in each shader
+        private const val CLOUD_FLASH_LIGHTS = 3
+        private const val BG_FLASH_LIGHTS = 4
+
+        // How far the light of a flash travels, relative to the size of its cloud
+        private const val FLASH_RADIUS_PER_SCALE = 1.25f
+        private const val BG_FLASH_RADIUS_FACTOR = 1.3f
+
+        // Share of the light that reaches other clouds, and how fast it drops with depth
+        private const val NEIGHBOR_FLASH_GAIN = 0.6f
+        private const val NEIGHBOR_FLASH_DEPTH_FALLOFF = 3.5f
+        private const val MIN_FLASH_LIGHT = 0.01f
     }
 
     private var viewportWidth = 0
@@ -109,6 +126,10 @@ class StormRenderer(
     private var cloudLightningPosHandle = -1
     private var cloudNoiseTextureHandle = -1
     private var cloudBgBrightnessHandle = -1
+    private var cloudFlashLightCountHandle = -1
+    private var cloudFlashLightPosHandle = -1
+    private var cloudFlashLightColorHandle = -1
+    private var cloudSizeHandle = -1
 
     private var rainMvpHandle = -1
     private var rainColorHandleCached = -1
@@ -140,6 +161,9 @@ class StormRenderer(
     private var bgRainColorHandle = -1
     private var bgRainIntensityHandle = -1
     private var bgLightningPosHandle = -1
+    private var bgFlashLightCountHandle = -1
+    private var bgFlashLightPosHandle = -1
+    private var bgFlashLightColorHandle = -1
     private var bgNoiseTextureHandle = -1
     private var bgTexCoordScaleHandle = -1
     private var bgBrightnessHandle = -1
@@ -204,19 +228,22 @@ class StormRenderer(
 
         // Dynamically load lightning textures from assets/lightning (capped at MAX_LIGHTNING_TEXTURES, maxSize = 512)
         lightningTextures.clear()
+        val lightningAspects = mutableListOf<Float>()
         try {
             val assetManager = context.assets
             val files = assetManager.list("lightning") ?: emptyArray()
             val sortedFiles = files.filter { it.endsWith(".png") || it.endsWith(".webp") }.sorted().take(SceneManager.MAX_LIGHTNING_TEXTURES)
             for (file in sortedFiles) {
-                val tex = loadTexture(context, "lightning/$file", maxSize = 512)
-                if (tex != 0) {
-                    lightningTextures.add(tex)
-                }
+                val (tex, imageAspect) =
+                    GLRenderUtils.loadBackgroundTextureFromAsset(context, "lightning/$file", maxSize = 512) ?: continue
+                lightningTextures.add(tex)
+                lightningAspects.add(imageAspect)
             }
         } catch (e: Exception) {
             e.printStackTrace()
         }
+
+        sceneManager.lightningImageAspects = lightningAspects.toFloatArray()
 
         // Load background textures (Lazy loading: only initialize the active background)
         backgroundTextures.indices.forEach { backgroundTextures[it] = 0 }
@@ -294,6 +321,10 @@ class StormRenderer(
         cloudLightningPosHandle = GLES30.glGetUniformLocation(cloudProgram, "uLightningPos")
         cloudNoiseTextureHandle = GLES30.glGetUniformLocation(cloudProgram, "uNoiseTexture")
         cloudBgBrightnessHandle = GLES30.glGetUniformLocation(cloudProgram, "uBgBrightness")
+        cloudFlashLightCountHandle = GLES30.glGetUniformLocation(cloudProgram, "uFlashLightCount")
+        cloudFlashLightPosHandle = GLES30.glGetUniformLocation(cloudProgram, "uFlashLightPos")
+        cloudFlashLightColorHandle = GLES30.glGetUniformLocation(cloudProgram, "uFlashLightColor")
+        cloudSizeHandle = GLES30.glGetUniformLocation(cloudProgram, "uCloudSize")
 
         rainMvpHandle = GLES30.glGetUniformLocation(rainProgram, "uMVPMatrix")
         rainColorHandleCached = GLES30.glGetUniformLocation(rainProgram, "uRainColor")
@@ -325,6 +356,9 @@ class StormRenderer(
         bgRainColorHandle = GLES30.glGetUniformLocation(backgroundProgram, "uRainColor")
         bgRainIntensityHandle = GLES30.glGetUniformLocation(backgroundProgram, "uRainIntensity")
         bgLightningPosHandle = GLES30.glGetUniformLocation(backgroundProgram, "uLightningPos")
+        bgFlashLightCountHandle = GLES30.glGetUniformLocation(backgroundProgram, "uFlashLightCount")
+        bgFlashLightPosHandle = GLES30.glGetUniformLocation(backgroundProgram, "uFlashLightPos")
+        bgFlashLightColorHandle = GLES30.glGetUniformLocation(backgroundProgram, "uFlashLightColor")
         bgNoiseTextureHandle = GLES30.glGetUniformLocation(backgroundProgram, "uNoiseTexture")
         bgTexCoordScaleHandle = GLES30.glGetUniformLocation(backgroundProgram, "uTexCoordScale")
         bgBrightnessHandle = GLES30.glGetUniformLocation(backgroundProgram, "uBgBrightness")
@@ -486,6 +520,107 @@ class StormRenderer(
         }
     }
 
+    // Clouds with a discharge inside in the current frame, and scratch arrays for their uniforms
+    private val flashingClouds = ArrayList<StormCloud>()
+    private val flashPosScratch = FloatArray(BG_FLASH_LIGHTS * 3)
+    private val flashColorScratch = FloatArray(BG_FLASH_LIGHTS * 3)
+    private val flashLevelScratch = FloatArray(BG_FLASH_LIGHTS)
+    private var flashScratchCount = 0
+
+    private fun collectFlashingClouds(clouds: List<StormCloud>) {
+        flashingClouds.clear()
+        for (i in clouds.indices) {
+            if (clouds[i].flashIntensity > MIN_FLASH_LIGHT) flashingClouds.add(clouds[i])
+        }
+    }
+
+    private fun cloudDrawX(cloud: StormCloud): Float = cloud.positionX + sceneManager.cloudShiftX(cloud)
+
+    private fun cloudDrawY(cloud: StormCloud): Float = cloud.positionY + gyroShiftY(cloud.z)
+
+    // Foreground objects (z = 1.0) shift more with the gyroscope; background ones (z = 0.3) less
+    private fun gyroShiftY(z: Float): Float {
+        if (!sceneManager.configProvider.isSunnyGyroEnabled()) return 0f
+        return sensorTiltY * 0.12f * SceneManager.parallaxDepthFactor(z)
+    }
+
+    // A bolt that comes out of a cloud follows it on swipes too; the others only on tilts
+    private fun lightningDrawX(lightning: Lightning): Float {
+        val shift = when {
+            lightning.parentCloud != null -> sceneManager.cloudShiftX(lightning.z)
+            sceneManager.configProvider.isSunnyGyroEnabled() ->
+                sensorTiltX * 0.12f * SceneManager.parallaxDepthFactor(lightning.z)
+            else -> 0f
+        }
+        return lightning.positionX + shift
+    }
+
+    private fun lightningDrawY(lightning: Lightning): Float = lightning.positionY + gyroShiftY(lightning.z)
+
+    /** Sends the center of the bolt as drawn, in the -1..1 screen coordinates the shaders expect. */
+    private fun uploadLightningPos(handle: Int, lightning: Lightning?) {
+        if (lightning == null) {
+            GLES30.glUniform2f(handle, 0f, 1f)
+            return
+        }
+        // It is rotated around its top end, which moves the center sideways and up
+        val angle = Math.toRadians(lightning.rotationAngle.toDouble()).toFloat()
+        val halfHeight = lightning.scaleY * 0.5f
+        val centerX = lightningDrawX(lightning) + halfHeight * sin(angle)
+        val centerY = lightningDrawY(lightning) + halfHeight * (1f - cos(angle))
+        GLES30.glUniform2f(handle, centerX / aspectRatio, centerY)
+    }
+
+    /** Fills the scratch arrays with the [limit] strongest lights seen by [target], or by the sky if null. */
+    private fun selectFlashLights(target: StormCloud?, limit: Int) {
+        flashScratchCount = 0
+        for (i in flashingClouds.indices) {
+            val source = flashingClouds[i]
+            var level = source.flashIntensity * source.opacity
+            var radius = source.scale * FLASH_RADIUS_PER_SCALE
+            val lightX = cloudDrawX(source) + source.flashOffsetX
+            val lightY = cloudDrawY(source) + source.flashOffsetY
+            if (target == null) {
+                radius *= BG_FLASH_RADIUS_FACTOR
+            } else if (source !== target) {
+                // Skip the clouds the light cannot touch: the shader costs nothing for them
+                if (abs(cloudDrawX(target) - lightX) > radius + target.halfWidth ||
+                    abs(cloudDrawY(target) - lightY) > radius + target.scale * 0.5f
+                ) continue
+                level *= NEIGHBOR_FLASH_GAIN * exp(-abs(source.z - target.z) * NEIGHBOR_FLASH_DEPTH_FALLOFF)
+            }
+            if (level > MIN_FLASH_LIGHT) insertFlashLight(level, lightX, lightY, radius, source.flashColor, limit)
+        }
+    }
+
+    // Keeps the scratch arrays sorted from strongest to weakest, dropping what does not fit
+    private fun insertFlashLight(level: Float, x: Float, y: Float, radius: Float, color: FloatArray, limit: Int) {
+        var slot = flashScratchCount
+        while (slot > 0 && flashLevelScratch[slot - 1] < level) slot--
+        if (slot >= limit) return
+        if (flashScratchCount < limit) flashScratchCount++
+        for (i in flashScratchCount - 1 downTo slot + 1) {
+            flashLevelScratch[i] = flashLevelScratch[i - 1]
+            for (c in 0 until 3) {
+                flashPosScratch[i * 3 + c] = flashPosScratch[(i - 1) * 3 + c]
+                flashColorScratch[i * 3 + c] = flashColorScratch[(i - 1) * 3 + c]
+            }
+        }
+        flashLevelScratch[slot] = level
+        flashPosScratch[slot * 3] = x
+        flashPosScratch[slot * 3 + 1] = y
+        flashPosScratch[slot * 3 + 2] = radius
+        for (c in 0 until 3) flashColorScratch[slot * 3 + c] = color[c] * level
+    }
+
+    private fun uploadFlashLights(countHandle: Int, posHandle: Int, colorHandle: Int) {
+        GLES30.glUniform1i(countHandle, flashScratchCount)
+        if (flashScratchCount > 0) {
+            GLES30.glUniform3fv(posHandle, flashScratchCount, flashPosScratch, 0)
+            GLES30.glUniform3fv(colorHandle, flashScratchCount, flashColorScratch, 0)
+        }
+    }
+
     private fun drawFrame(sceneManager: SceneManager) {
 
         // Clear background with deep dark storm color
@@ -494,7 +629,6 @@ class StormRenderer(
         var clearB = 0.06f
 
         val lightningFlashEnabled = sceneManager.isLightningFlashEnabled()
-        val cloudFlashEnabled = sceneManager.isCloudFlashEnabled()
 
         // Apply lightning flash peak color directly to background if enabled. drawBackground()
         // and drawLightning() need this exact same aggregate (same predicate, same lightning
@@ -525,6 +659,7 @@ class StormRenderer(
             if (drop.spawnFromCloud) cloudRainBuffer.add(drop) else edgeRainBuffer.add(drop)
         }
 
+        collectFlashingClouds(sceneManager.getClouds())
         drawBackground(sceneManager.getBackgroundIndex(), stormFlash)
         drawRain(cloudRainBuffer, sceneManager.getRainColorIndex(), stormFlash)
         drawLightning(sceneManager.lightnings, stormFlash)
@@ -564,12 +699,7 @@ class StormRenderer(
         GLES30.glUniform1f(timeHandle, elapsedTime)
         GLES30.glUniform1f(aspectHandle, aspectRatio)
 
-        val cloudBrightest = globalLightningFlash.brightest
-        if (cloudBrightest != null) {
-            GLES30.glUniform2f(lightningPosHandle, cloudBrightest.positionX, cloudBrightest.positionY)
-        } else {
-            GLES30.glUniform2f(lightningPosHandle, 0f, 1f)
-        }
+        uploadLightningPos(lightningPosHandle, globalLightningFlash.brightest)
 
         // Bind positions attribute (location 0)
         cloudQuadBuffer.position(0)
@@ -588,27 +718,22 @@ class StormRenderer(
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, noiseTexture)
         GLES30.glUniform1i(cloudNoiseTextureHandle, 1)
 
-        val gyroY = if (sceneManager.configProvider.isSunnyGyroEnabled()) sensorTiltY * 0.12f else 0f
+        // The bolts light every cloud the same way
+        val boltCount = globalLightningFlash.activeCount
+        GLES30.glUniform1f(flashIntensityHandle, globalLightningFlash.maxIntensity.coerceIn(0f, 1.5f))
+        GLES30.glUniform3f(
+            flashColorHandle,
+            if (boltCount > 0) (globalLightningFlash.resolvedR / boltCount).coerceIn(0f, 1f) else 1f,
+            if (boltCount > 0) (globalLightningFlash.resolvedG / boltCount).coerceIn(0f, 1f) else 1f,
+            if (boltCount > 0) (globalLightningFlash.resolvedB / boltCount).coerceIn(0f, 1f) else 1f
+        )
 
         // Already sorted by depth in place by SceneManager.sortCloudsByDepth()
         var lastBoundTexture = -1
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         for (cloud in clouds) {
-            val finalIntensity = (globalLightningFlash.maxIntensity + cloud.flashIntensity).coerceIn(0f, 1.5f)
-            val finalR: Float
-            val finalG: Float
-            val finalB: Float
-            if (globalLightningFlash.maxIntensity > cloud.flashIntensity) {
-                finalR = if (globalLightningFlash.activeCount > 0) (globalLightningFlash.resolvedR / globalLightningFlash.activeCount).coerceIn(0f, 1f) else 1f
-                finalG = if (globalLightningFlash.activeCount > 0) (globalLightningFlash.resolvedG / globalLightningFlash.activeCount).coerceIn(0f, 1f) else 1f
-                finalB = if (globalLightningFlash.activeCount > 0) (globalLightningFlash.resolvedB / globalLightningFlash.activeCount).coerceIn(0f, 1f) else 1f
-            } else {
-                finalR = cloud.flashColor[0]
-                finalG = cloud.flashColor[1]
-                finalB = cloud.flashColor[2]
-            }
-            GLES30.glUniform1f(flashIntensityHandle, finalIntensity)
-            GLES30.glUniform3f(flashColorHandle, finalR, finalG, finalB)
+            selectFlashLights(cloud, CLOUD_FLASH_LIGHTS)
+            uploadFlashLights(cloudFlashLightCountHandle, cloudFlashLightPosHandle, cloudFlashLightColorHandle)
 
             if (cloudTextures.isNotEmpty()) {
                 val texIndex = cloud.textureIndex % cloudTextures.size
@@ -619,20 +744,17 @@ class StormRenderer(
                 }
             }
 
-            // Gyroscope depth-based parallax shift
-            // Foreground clouds (z = 1.0) shift more; background clouds (z = 0.3) shift less
-            val depthFactor = 0.2f + 0.8f * ((cloud.z - 0.3f) / 0.7f).coerceIn(0f, 1f)
-            val cloudGyroY = gyroY * depthFactor
-
             // Gyroscope + swipe shift (moving in the same direction as the user's swipe/drag)
-            val posX = cloud.positionX + sceneManager.cloudShiftX(cloud)
-            val posY = cloud.positionY + cloudGyroY
+            val posX = cloudDrawX(cloud)
+            val posY = cloudDrawY(cloud)
 
             val modelMatrix = scratchModelMatrix
             Matrix.setIdentityM(modelMatrix, 0)
             Matrix.translateM(modelMatrix, 0, posX, posY, 0f)
             val flipFactor = if (cloud.flipX) -1.0f else 1.0f
-            Matrix.scaleM(modelMatrix, 0, flipFactor * cloud.scale * 2.4f * cloud.aspectStretch, cloud.scale, 1.0f)
+            val drawnWidth = flipFactor * cloud.scale * 2.4f * cloud.aspectStretch
+            Matrix.scaleM(modelMatrix, 0, drawnWidth, cloud.scale, 1.0f)
+            GLES30.glUniform2f(cloudSizeHandle, drawnWidth, cloud.scale)
 
             val modelViewProjection = scratchMVPMatrix
             Matrix.multiplyMM(modelViewProjection, 0, projectionMatrix, 0, modelMatrix, 0)
@@ -709,10 +831,10 @@ class StormRenderer(
             // drop significantly so it looks thin and elegant.
             val halfW = (drop.length * 0.11f).coerceAtLeast(0.001f)
             
-            val x1 = drop.positionX
-            val y1 = drop.positionY
-            val x2 = drop.positionX + drop.dirX * drop.length
-            val y2 = drop.positionY + drop.dirY * drop.length
+            val x1 = drop.positionX + sceneManager.rainShiftX(drop)
+            val y1 = drop.positionY + if (drop.spawnFromCloud) gyroShiftY(drop.cloudDepth) else 0f
+            val x2 = x1 + drop.dirX * drop.length
+            val y2 = y1 + drop.dirY * drop.length
             
             // Tail tapers to a narrow point (10% of head width) so geometry
             // itself forms a teardrop — no more square tip at low resolutions.
@@ -966,9 +1088,6 @@ class StormRenderer(
         GLES30.glVertexAttribPointer(1, 2, GLES30.GL_FLOAT, false, 16, lightningQuadBuffer)
         GLES30.glEnableVertexAttribArray(1)
 
-        val gyroX = if (sceneManager.configProvider.isSunnyGyroEnabled()) sensorTiltX * 0.12f else 0f
-        val gyroY = if (sceneManager.configProvider.isSunnyGyroEnabled()) sensorTiltY * 0.12f else 0f
-
         var lastBoundTexture = -1
         for (lightning in activeLightnings) {
             if (lightningTextures.isNotEmpty()) {
@@ -980,13 +1099,8 @@ class StormRenderer(
                 val modelMatrix = scratchModelMatrix
                 Matrix.setIdentityM(modelMatrix, 0)
 
-                // Gyroscope depth-based parallax shift
-                val depthFactor = 0.2f + 0.8f * ((lightning.z - 0.3f) / 0.7f).coerceIn(0f, 1f)
-                val lightningGyroX = gyroX * depthFactor
-                val lightningGyroY = gyroY * depthFactor
-
-                val posX = lightning.positionX + lightningGyroX
-                val posY = lightning.positionY + lightningGyroY
+                val posX = lightningDrawX(lightning)
+                val posY = lightningDrawY(lightning)
 
                 // Apply world translation
                 Matrix.translateM(modelMatrix, 0, posX, posY, 0f)
@@ -999,7 +1113,8 @@ class StormRenderer(
                 }
 
                 // Apply scale
-                Matrix.scaleM(modelMatrix, 0, lightning.scaleX, lightning.scaleY, 1.0f)
+                val drawnWidth = if (lightning.mirrored) -lightning.scaleX else lightning.scaleX
+                Matrix.scaleM(modelMatrix, 0, drawnWidth, lightning.scaleY, 1.0f)
 
                 val modelViewProjection = scratchMVPMatrix
                 Matrix.multiplyMM(modelViewProjection, 0, projectionMatrix, 0, modelMatrix, 0)
@@ -1277,12 +1392,10 @@ class StormRenderer(
         GLES30.glUniform1f(bgBrightnessHandle, sceneManager.getBgBrightness())
 
         // Pass lightning position for Rim Lighting and Dark God Rays
-        val bgBrightest = flash.brightest
-        if (bgBrightest != null) {
-            GLES30.glUniform2f(bgLightningPosHandle, bgBrightest.positionX, bgBrightest.positionY)
-        } else {
-            GLES30.glUniform2f(bgLightningPosHandle, 0f, 1f)
-        }
+        uploadLightningPos(bgLightningPosHandle, flash.brightest)
+
+        selectFlashLights(null, BG_FLASH_LIGHTS)
+        uploadFlashLights(bgFlashLightCountHandle, bgFlashLightPosHandle, bgFlashLightColorHandle)
 
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
 

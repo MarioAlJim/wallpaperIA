@@ -39,6 +39,9 @@ class SceneManager(
         // Parallax: how far a full swipe moves the closest clouds (fraction of half the screen)
         private const val CLOUD_SWIPE_SHIFT = 0.3f
 
+        /** Share of the parallax movement that reaches depth [z]: 0.2 at the back, 1 at the front. */
+        fun parallaxDepthFactor(z: Float): Float = 0.2f + 0.8f * ((z - 0.3f) / 0.7f).coerceIn(0f, 1f)
+
         fun minVisibleClouds(count: Int): Int = if (count <= 0) 0 else maxOf(1, count - MAX_HIDDEN_CLOUDS)
 
         // Wind lines
@@ -91,6 +94,9 @@ class SceneManager(
     private var windLinesNeedSorting = true
     val lightnings = List(6) { Lightning() }
     val lightning: Lightning get() = lightnings[0]
+
+    /** Width / height of each loaded bolt image, set by the renderer. */
+    var lightningImageAspects: FloatArray? = null
     
     private var cloudDensity = -1
     private var rainIntensity = -1
@@ -224,6 +230,7 @@ class SceneManager(
         cloudsNeedSorting = true
         val allowFallback = configProvider.getRainSpawnMode() != 1
         var activeCount = 0
+        rainDrops.removeAll { it.isRetiring }
         for (drop in rainDrops) {
             drop.reset(aspectRatio, currentWindAngle, currentRainSpeed, startOnScreen = true, spawnCloud = getSpawnCloudForDrop(), allowFallbackToEdge = allowFallback, existingProjectedX = rainProjectedXBuffer, activeCount = activeCount)
             if (activeCount < rainProjectedXBuffer.size) {
@@ -343,18 +350,23 @@ class SceneManager(
         // 2. Update Rain
         val allowFallback = configProvider.getRainSpawnMode() != 1
         var projectedBufferReady = false
+        var hasFinishedDrops = false
         var projectedActiveCount = 0
 
         for (i in rainDrops.indices) {
             val drop = rainDrops[i]
             drop.updateVelocity(currentWindAngle, currentRainSpeed)
             drop.update(deltaTime)
+            val drawnX = drop.positionX + rainShiftX(drop)
             // Check boundaries based on direction of velocity, or if the drop is an empty placeholder ready to check for clouds again
             val needsReset = drop.positionY < -1.05f ||
-                (drop.velocityX < 0f && drop.positionX < -aspectRatio - 0.1f) ||
-                (drop.velocityX > 0f && drop.positionX > aspectRatio + 0.1f) ||
+                (drop.velocityX < 0f && drawnX < -aspectRatio - 0.1f) ||
+                (drop.velocityX > 0f && drawnX > aspectRatio + 0.1f) ||
                 (drop.length == 0f && drop.spawnDelay <= 0f)
-            if (needsReset) {
+            if (needsReset && drop.isRetiring) {
+                hasFinishedDrops = true
+                drop.length = 0f
+            } else if (needsReset) {
                 if (!projectedBufferReady) {
                     projectedActiveCount = 0
                     for (otherDrop in rainDrops) {
@@ -379,6 +391,8 @@ class SceneManager(
                 }
             }
         }
+
+        if (hasFinishedDrops) rainDrops.removeAll { it.isRetiring && it.isWaiting }
 
         // 2b. Update Wind Lines
         val targetWindLinesCount = if (configProvider.isWindLinesEnabled() && windIntensity >= WIND_LINES_MIN_INTENSITY) {
@@ -455,7 +469,8 @@ class SceneManager(
                             getLightningTextureCount(),
                             colorToUse,
                             configProvider.getLightningDuration(),
-                            isInternalOnly = false
+                            isInternalOnly = false,
+                            imageAspects = lightningImageAspects
                         )
                     } else {
                         inactiveLightning.trigger(
@@ -463,7 +478,8 @@ class SceneManager(
                             getLightningTextureCount(),
                             colorToUse,
                             configProvider.getLightningDuration(),
-                            isInternalOnly = false
+                            isInternalOnly = false,
+                            imageAspects = lightningImageAspects
                         )
                     }
                 }
@@ -480,10 +496,14 @@ class SceneManager(
     }
 
     /** Horizontal parallax offset of a cloud: the closer it is, the more it moves. */
-    fun cloudShiftX(cloud: StormCloud): Float {
-        val depthFactor = 0.2f + 0.8f * ((cloud.z - 0.3f) / 0.7f).coerceIn(0f, 1f)
-        return (cloudGyroX - cloudSwipeOffset * aspectRatio * CLOUD_SWIPE_SHIFT) * depthFactor
-    }
+    fun cloudShiftX(cloud: StormCloud): Float = cloudShiftX(cloud.z)
+
+    /** Same offset for what hangs from a cloud at depth [z], such as its bolts. */
+    fun cloudShiftX(z: Float): Float =
+        (cloudGyroX - cloudSwipeOffset * aspectRatio * CLOUD_SWIPE_SHIFT) * parallaxDepthFactor(z)
+
+    /** Drops that fell from a cloud move with it; the ones from the edge have no offset. */
+    fun rainShiftX(drop: RainDrop): Float = if (drop.spawnFromCloud) cloudShiftX(drop.cloudDepth) else 0f
 
     // Farthest the drawn center can be from the middle of the screen with the cloud still in view
     private fun visibleLimit(cloud: StormCloud): Float {
@@ -900,25 +920,48 @@ class SceneManager(
         }.coerceIn(0, MAX_RAIN_DROP_COUNT)
         
         val allowFallback = configProvider.getRainSpawnMode() != 1
+        // Only the first rain starts already spread over the screen. Later changes come in from
+        // above, and what is left over finishes its fall, so nothing pops in or out mid-screen.
+        val isFirstRain = rainIntensity < 0
+        var remaining = rainDrops.count { !it.isRetiring }
+        if (remaining > targetCount) {
+            for (i in rainDrops.indices.reversed()) {
+                if (remaining > targetCount && !rainDrops[i].isRetiring && rainDrops[i].isWaiting) {
+                    rainDrops.removeAt(i)
+                    remaining--
+                }
+            }
+            for (i in rainDrops.indices.reversed()) {
+                if (remaining > targetCount && !rainDrops[i].isRetiring) {
+                    rainDrops[i].isRetiring = true
+                    remaining--
+                }
+            }
+            return
+        }
+        for (drop in rainDrops) {
+            if (remaining < targetCount && drop.isRetiring) {
+                drop.isRetiring = false
+                remaining++
+            }
+        }
+
         var activeCount = 0
-        if (rainDrops.size < targetCount) {
+        if (remaining < targetCount) {
             for (otherDrop in rainDrops) {
                 if (activeCount < rainProjectedXBuffer.size) {
                     rainProjectedXBuffer[activeCount++] = otherDrop.getProjectedX()
                 }
             }
         }
-        while (rainDrops.size < targetCount) {
+        while (remaining < targetCount) {
             val drop = RainDrop(0f, 0f, 0f, 0f)
-            drop.reset(aspectRatio, currentWindAngle, currentRainSpeed, startOnScreen = true, spawnCloud = getSpawnCloudForDrop(), allowFallbackToEdge = allowFallback, existingProjectedX = rainProjectedXBuffer, activeCount = activeCount)
+            drop.reset(aspectRatio, currentWindAngle, currentRainSpeed, startOnScreen = isFirstRain, spawnCloud = getSpawnCloudForDrop(), allowFallbackToEdge = allowFallback, existingProjectedX = rainProjectedXBuffer, activeCount = activeCount)
             if (activeCount < rainProjectedXBuffer.size) {
                 rainProjectedXBuffer[activeCount++] = drop.getProjectedX()
             }
             rainDrops.add(drop)
-        }
-        
-        while (rainDrops.size > targetCount) {
-            rainDrops.removeAt(rainDrops.size - 1)
+            remaining++
         }
     }
 
@@ -979,7 +1022,8 @@ class SceneManager(
                 getLightningTextureCount(),
                 colorToUse,
                 configProvider.getLightningDuration(),
-                isInternalOnly = false
+                isInternalOnly = false,
+                imageAspects = lightningImageAspects
             )
         }
     }

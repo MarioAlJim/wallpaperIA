@@ -1,5 +1,6 @@
 package com.wolf.wallpaper.storm
 
+import kotlin.math.exp
 import kotlin.random.Random
 import com.wolf.wallpaper.core.StormObject
 
@@ -23,7 +24,15 @@ class Lightning(
     var relativeOffsetX: Float = 0f
     var relativeOffsetY: Float = 0f
 
+    // Drawn flipped horizontally, so the same image gives two different bolts
+    var mirrored: Boolean = false
+
     private var age = 0f
+    private var growthTime = MAX_GROWTH_TIME
+    private var strokeCount = 0
+    private val strokeStart = FloatArray(MAX_STROKES)
+    private val strokePeak = FloatArray(MAX_STROKES)
+    private val strokeFade = FloatArray(MAX_STROKES)
     var isActive = false
         private set
     override fun update(deltaTime: Float) {
@@ -41,36 +50,49 @@ class Lightning(
             isActive = false
             parentCloud = null
         } else {
-            // Calculate growth progress (takes first 20% of duration)
-            val growthFraction = 0.20f
-            growthProgress = if (duration > 0f) {
-                (age / (duration * growthFraction)).coerceIn(0f, 1f)
-            } else {
-                1f
-            }
+            growthProgress = (age / growthTime).coerceIn(0f, 1f)
 
-            // Realistic double flash effect
-            val progress = age / duration
-            intensity = if (progress < 0.15f) {
-                progress / 0.15f // First quick ramp-up
-            } else if (progress < 0.35f) {
-                1.0f - (progress - 0.15f) / 0.20f // First decay
-            } else if (progress < 0.55f) {
-                (progress - 0.35f) / 0.20f * 0.8f // Second smaller peak
-            } else {
-                (1.0f - (progress - 0.55f) / 0.45f) * 0.8f // Final slow decay
+            var total = 0f
+            for (i in 0 until strokeCount) {
+                val strokeAge = age - strokeStart[i]
+                if (strokeAge <= 0f) break
+                // The first stroke stays at its brightest until the bolt has reached its full length
+                val riseTime = if (i == 0) growthTime else RISE_TIME
+                total += strokePeak[i] *
+                    if (strokeAge < riseTime) strokeAge / riseTime else exp(-(strokeAge - riseTime) / strokeFade[i])
             }
+            // Ends at exactly zero instead of cutting off the last of the exponential fade
+            val closing = ((duration - age) / (duration * CLOSING_FRACTION)).coerceAtMost(1f)
+            intensity = (total * closing).coerceIn(0f, 1f)
+        }
+    }
+
+    /**
+     * Rolls a new flicker: a full strength stroke followed by a few weaker ones at irregular
+     * times, the last of them fading more slowly. Call it once [duration] is known.
+     */
+    private fun startStrokes() {
+        intensity = 0f
+        growthTime = minOf(MAX_GROWTH_TIME, duration * 0.2f)
+        val span = duration * STROKES_FRACTION
+        val maxCount = (1 + (span / MIN_STROKE_GAP).toInt()).coerceIn(2, MAX_STROKES)
+        strokeCount = Random.nextInt(2, maxCount + 1)
+        val gap = span / (strokeCount - 1)
+        for (i in 0 until strokeCount) {
+            val isLast = i == strokeCount - 1
+            strokeStart[i] = if (i == 0) 0f else gap * (i - 0.4f * Random.nextFloat())
+            strokePeak[i] = if (i == 0) 1f else 0.4f + Random.nextFloat() * 0.5f
+            strokeFade[i] = if (isLast) duration * 0.18f else gap * (0.25f + Random.nextFloat() * 0.3f)
         }
     }
 
     override fun render() {
         // Coordinated by StormRenderer
     }
-    fun trigger(aspectRatio: Float, textureCount: Int, colorIndex: Int, durationPercentage: Int = 30, isInternalOnly: Boolean = false) {
+    fun trigger(aspectRatio: Float, textureCount: Int, colorIndex: Int, durationPercentage: Int = 30, isInternalOnly: Boolean = false, imageAspects: FloatArray? = null) {
         this.isInternalOnly = isInternalOnly
         isActive = true
         age = 0f
-        intensity = 1.0f
         growthProgress = 0.0f
         parentCloud = null
         z = 1.0f
@@ -85,8 +107,10 @@ class Lightning(
         val baseMax = baseMin + 0.15f
         duration = kotlin.random.Random.nextFloat() * (baseMax - baseMin) + baseMin
         
-        // Select alternating texture index
-        selectedTextureIndex = getNextTextureIndex(textureCount)
+        startStrokes()
+
+        selectedTextureIndex = pickTextureIndex(textureCount)
+        mirrored = Random.nextBoolean()
         selectedColorIndex = colorIndex
         if (colorIndex == 6) {
             val r = kotlin.random.Random.nextFloat()
@@ -123,12 +147,7 @@ class Lightning(
             }
         }
 
-        val minHeight = 2.0f * 0.30f // 30% of screen height (0.60f)
-        val maxHeight = 2.0f * 1.50f // 150% of screen height (3.00f)
-        scaleY = kotlin.random.Random.nextFloat() * (maxHeight - minHeight) + minHeight
-        
-        // Proper aspect ratio to prevent stretching
-        scaleX = scaleY * 0.60f
+        setSize(MIN_EDGE_BOLT_LENGTH, MAX_EDGE_BOLT_LENGTH, aspectRatio, imageAspects)
 
         // Adjust positionX so that the lightning is cut off but always visible
         val maxOffset = (scaleX * 0.25f).coerceAtMost(aspectRatio * 0.5f)
@@ -140,11 +159,10 @@ class Lightning(
         positionY = startY - scaleY * 0.5f
     }
 
-    fun triggerAt(touchX: Float, touchY: Float, aspectRatio: Float, textureCount: Int, colorIndex: Int, durationPercentage: Int = 30, isInternalOnly: Boolean = false) {
+    fun triggerAt(touchX: Float, touchY: Float, aspectRatio: Float, textureCount: Int, colorIndex: Int, durationPercentage: Int = 30, isInternalOnly: Boolean = false, imageAspects: FloatArray? = null) {
         this.isInternalOnly = isInternalOnly
         isActive = true
         age = 0f
-        intensity = 1.0f
         growthProgress = 0.0f
         parentCloud = null
         z = 1.0f
@@ -159,7 +177,10 @@ class Lightning(
         val baseMax = baseMin + 0.15f
         duration = kotlin.random.Random.nextFloat() * (baseMax - baseMin) + baseMin
         
-        selectedTextureIndex = getNextTextureIndex(textureCount)
+        startStrokes()
+
+        selectedTextureIndex = pickTextureIndex(textureCount)
+        mirrored = Random.nextBoolean()
         selectedColorIndex = colorIndex
         if (colorIndex == 6) {
             val r = kotlin.random.Random.nextFloat()
@@ -217,8 +238,8 @@ class Lightning(
             }
         }
 
-        // Proper aspect ratio to prevent stretching
-        scaleX = scaleY * 0.60f
+        // Keep the proportions of the image
+        scaleX = scaleY * imageAspect(imageAspects)
 
         // Adjust positionX so that the lightning is cut off but always visible
         val maxOffset = (scaleX * 0.25f).coerceAtMost(aspectRatio * 0.5f)
@@ -236,12 +257,12 @@ class Lightning(
         textureCount: Int,
         colorIndex: Int,
         durationPercentage: Int = 30,
-        isInternalOnly: Boolean = false
+        isInternalOnly: Boolean = false,
+        imageAspects: FloatArray? = null
     ) {
         this.isInternalOnly = isInternalOnly
         isActive = true
         age = 0f
-        intensity = 1.0f
         growthProgress = 0.0f
         
         val baseMin = if (durationPercentage <= 50) {
@@ -252,7 +273,10 @@ class Lightning(
         val baseMax = baseMin + 0.15f
         duration = kotlin.random.Random.nextFloat() * (baseMax - baseMin) + baseMin
         
-        selectedTextureIndex = getNextTextureIndex(textureCount)
+        startStrokes()
+
+        selectedTextureIndex = pickTextureIndex(textureCount)
+        mirrored = Random.nextBoolean()
         selectedColorIndex = colorIndex
         if (colorIndex == 6) {
             val r = kotlin.random.Random.nextFloat()
@@ -278,29 +302,60 @@ class Lightning(
         positionX = cloud.positionX + relativeOffsetX
         positionY = cloud.positionY + relativeOffsetY
         
-        // Scale vertical length based on depth z
-        val minHeight = 2.0f * 0.30f * z
-        val maxHeight = 2.0f * 1.50f * z
-        scaleY = (kotlin.random.Random.nextFloat() * (maxHeight - minHeight) + minHeight).coerceAtLeast(0.15f)
-        
-        // Proper aspect ratio to prevent stretching
-        scaleX = scaleY * 0.60f
-        
+        // Shorter the further away the cloud is
+        setSize(MIN_CLOUD_BOLT_LENGTH * z, MAX_CLOUD_BOLT_LENGTH * z, aspectRatio, imageAspects)
+
         rotationAngle = kotlin.random.Random.nextFloat() * 20f - 10f // -10 to +10 degrees
         
         // Adjust positionY so that the lightning shoots downwards from its starting point
         positionY = positionY - scaleY * 0.5f
     }
 
-    companion object {
-        private const val DEG_TO_RAD_F = (Math.PI / 180.0).toFloat()
-        private var nextTextureIndex = 0
+    // Random length within the range, with the proportions of the image and never so wide that it
+    // fills the screen from side to side
+    private fun setSize(minLength: Float, maxLength: Float, aspectRatio: Float, imageAspects: FloatArray?) {
+        val imageAspect = imageAspect(imageAspects)
+        val length = minLength + Random.nextFloat() * (maxLength - minLength)
+        scaleY = minOf(length, 2f * aspectRatio * MAX_BOLT_WIDTH / imageAspect)
+        scaleX = scaleY * imageAspect
+    }
 
+    // Width / height of the selected image
+    private fun imageAspect(aspects: FloatArray?): Float =
+        if (aspects == null || aspects.isEmpty()) DEFAULT_IMAGE_ASPECT else aspects[selectedTextureIndex % aspects.size]
+
+    companion object {
+        private const val DEFAULT_IMAGE_ASPECT = 0.60f
+
+        // Lengths in units of half the screen height
+        private const val MIN_EDGE_BOLT_LENGTH = 0.6f
+        const val MAX_EDGE_BOLT_LENGTH = 1.7f
+        private const val MIN_CLOUD_BOLT_LENGTH = 0.6f
+        const val MAX_CLOUD_BOLT_LENGTH = 1.3f
+        const val MAX_BOLT_WIDTH = 0.8f // Of the screen width
+
+        private const val DEG_TO_RAD_F = (Math.PI / 180.0).toFloat()
+
+        private const val MAX_STROKES = 4
+        private const val MIN_STROKE_GAP = 0.06f
+        private const val STROKES_FRACTION = 0.6f // Part of the duration in which strokes can start
+        private const val RISE_TIME = 0.02f
+        private const val MAX_GROWTH_TIME = 0.05f
+        private const val CLOSING_FRACTION = 0.2f
+
+        private var lastTextureIndex = -1
+
+        /** Random image, never the same one twice in a row. */
         @Synchronized
-        fun getNextTextureIndex(textureCount: Int): Int {
-            if (textureCount <= 0) return 0
-            val index = nextTextureIndex
-            nextTextureIndex = (nextTextureIndex + 1) % textureCount
+        fun pickTextureIndex(textureCount: Int): Int {
+            if (textureCount <= 1) return 0
+            val last = lastTextureIndex
+            val index = if (last in 0 until textureCount) {
+                (last + 1 + Random.nextInt(textureCount - 1)) % textureCount
+            } else {
+                Random.nextInt(textureCount)
+            }
+            lastTextureIndex = index
             return index
         }
     }

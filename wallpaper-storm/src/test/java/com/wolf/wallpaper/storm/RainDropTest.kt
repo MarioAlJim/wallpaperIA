@@ -41,13 +41,29 @@ class RainDropTest {
 
     @Test
     fun updateVelocity_atRainSpeed50_scalesBaseSpeedByPointSix() {
-        // Reset first to populate baseSpeed (range [3.0, 5.0]) and a small +/-4.5 degree angle offset
+        // Reset first to populate baseSpeed and a small +/-4.5 degree angle offset
         val drop = RainDrop(0f, 0f, 0f, 0f)
         drop.reset(aspectRatio = 1f, windAngle = 0f, rainSpeed = 50f, startOnScreen = true)
 
         val speed = kotlin.math.sqrt(drop.velocityX * drop.velocityX + drop.velocityY * drop.velocityY)
-        // speedFactor = 0.3 + (50/100)*0.6 = 0.6; baseSpeed in [3.0, 5.0] -> speed in [1.8, 3.0]
-        assertTrue("speed ($speed) should be in [1.8, 3.0]", speed in 1.8f..3.01f)
+        // speedFactor = 0.3 + (50/100)*0.6 = 0.6; baseSpeed = [3.6, 4.4] * (0.55 + 0.75 * z)
+        val depthSpeed = 0.6f * (0.55f + 0.75f * drop.z)
+        assertTrue("speed ($speed) out of range for z ${drop.z}", speed in 3.59f * depthSpeed..4.41f * depthSpeed)
+    }
+
+    @Test
+    fun reset_closeDropsFallFasterThanDistantOnes() {
+        val far = StormCloud(id = 0, positionX = 0f, positionY = 0.5f, speedFactor = 1f, scale = 0.5f, opacity = 1f, textureIndex = 0)
+        far.z = 0.3f
+        val near = StormCloud(id = 1, positionX = 0f, positionY = 0.5f, speedFactor = 1f, scale = 0.5f, opacity = 1f, textureIndex = 0)
+        near.z = 0.95f
+        repeat(100) {
+            val farDrop = RainDrop(0f, 0f, 0f, 0f)
+            farDrop.reset(aspectRatio = 1f, windAngle = 0f, rainSpeed = 50f, spawnCloud = far)
+            val nearDrop = RainDrop(0f, 0f, 0f, 0f)
+            nearDrop.reset(aspectRatio = 1f, windAngle = 0f, rainSpeed = 50f, spawnCloud = near)
+            assertTrue(-nearDrop.velocityY > -farDrop.velocityY * 1.2f)
+        }
     }
 
     @Test
