@@ -87,6 +87,7 @@ class SceneManager(
     private val clouds = mutableListOf<StormCloud>()
     private val activeCloudsScratch = mutableListOf<StormCloud>()
     private val fadingCloudsScratch = mutableListOf<StormCloud>()
+    private val roof = CloudRoof()
     private val rainDrops = mutableListOf<RainDrop>()
     private val rainProjectedXBuffer = FloatArray(MAX_RAIN_DROP_COUNT)
     private val windLines = mutableListOf<WindLine>()
@@ -246,6 +247,7 @@ class SceneManager(
             )
         }
         cloudsNeedSorting = true
+        roof.renew(aspectRatio, targetCloudCount > 0, textureCount)
         val allowFallback = configProvider.getRainSpawnMode() != 1
         var activeCount = 0
         rainDrops.removeAll { it.isRetiring }
@@ -371,6 +373,8 @@ class SceneManager(
                 cloud.wrap(aspectRatio, windSpeed, getCloudTextureCount(), cloudShiftX(cloud))
             }
         }
+
+        roof.update(deltaTime, aspectRatio, windSpeed, targetCloudCount > 0, getCloudTextureCount())
 
         // Remove clouds that have finished fading out or that left after being replaced
         clouds.removeAll { (it.isFadingOut && it.opacity <= 0f) || (it.isLeaving && isPastEdge(it)) }
@@ -625,6 +629,10 @@ class SceneManager(
     }
 
     fun getClouds(): List<StormCloud> = clouds
+
+    /** Clouds along the top edge, drawn behind the others. */
+    fun getRoofClouds(): List<StormCloud> = roof.clouds
+
     fun getRainDrops(): List<RainDrop> = rainDrops
     // Sorts the internal wind line / cloud lists in place by depth (z)
     fun sortWindLinesByDepth() {

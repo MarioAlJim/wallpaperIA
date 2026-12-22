@@ -275,11 +275,11 @@ class StormCloud(
         scale = baseScale
         layerScale = baseScale
 
-        // Vertical position Y: bottom (horizon, Y = 0.20) climbing to top (Y = 0.82)
+        // Vertical position Y: bottom (horizon, Y = 0.20) climbing to top (Y = 0.88)
         // In full cloud mode, distribute clouds uniformly across the full screen height [-0.80, 0.80]
         // instead of clustering on the 3 discrete depth layers.
         val minY = if (isFullCloudMode) -0.80f else 0.20f
-        val maxY = if (isFullCloudMode) 0.80f else 0.82f
+        val maxY = if (isFullCloudMode) 0.80f else 0.88f
         val effectiveYT = if (isFullCloudMode) (verticalT ?: t).coerceIn(0f, 1f) else t
         val nominalY = minY + (maxY - minY) * effectiveYT
         val yJitter = if (isFullCloudMode) Random.nextFloat() * 0.10f - 0.05f else Random.nextFloat() * 0.06f - 0.03f

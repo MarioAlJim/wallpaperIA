@@ -351,7 +351,8 @@ class StormRenderer(
     }
 
     private fun isSlotInUse(slot: Int): Boolean = if (slot < cloudTextures.size) {
-        sceneManager.getClouds().any { it.textureIndex % cloudTextures.size == slot }
+        sceneManager.getClouds().any { it.textureIndex % cloudTextures.size == slot } ||
+            sceneManager.getRoofClouds().any { it.textureIndex % cloudTextures.size == slot }
     } else {
         val bolt = slot - cloudTextures.size
         sceneManager.lightnings.any { it.isActive && it.selectedTextureIndex % lightningTextures.size == bolt }
@@ -371,7 +372,7 @@ class StormRenderer(
     private fun uploadLoadedImages() {
         val loader = imageLoader ?: return
         if (!isSwappingImages) {
-            for (cloud in sceneManager.getClouds()) {
+            for (cloud in sceneManager.getRoofClouds() + sceneManager.getClouds()) {
                 if (cloudTextures.isEmpty()) break
                 val index = cloud.textureIndex % cloudTextures.size
                 if (loader.isPending(index)) uploadImage(loader, index)
@@ -839,6 +840,7 @@ class StormRenderer(
             drawWindLines(sceneManager.getWindLines())
         }
         sceneManager.sortCloudsByDepth()
+        drawClouds(sceneManager.getRoofClouds(), stormFlash)
         drawClouds(sceneManager.getClouds(), stormFlash)
         drawRain(edgeRainBuffer, sceneManager.getRainColorIndex(), stormFlash)
     }
