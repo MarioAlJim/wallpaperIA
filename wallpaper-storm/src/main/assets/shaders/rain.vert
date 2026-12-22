@@ -3,17 +3,17 @@
 layout(location = 0) in vec2 aPosition;
 layout(location = 1) in float aDepth;
 layout(location = 2) in vec2 aTexCoord;
-layout(location = 3) in float aCloudOpacity;
+layout(location = 3) in float aOpacity;
 
 uniform mat4 uMVPMatrix;
 
 out float vDepth;
 out vec2 vTexCoord;
-out float vCloudOpacity;
+out float vOpacity;
 
 void main() {
     gl_Position = uMVPMatrix * vec4(aPosition, 0.0, 1.0);
     vDepth = aDepth;
     vTexCoord = aTexCoord;
-    vCloudOpacity = aCloudOpacity;
+    vOpacity = aOpacity;
 }

@@ -58,6 +58,13 @@ class StormRenderer(
         private const val BG_FLASH_LIGHTS = 4
 
         // How far the light of a flash travels, relative to the size of its cloud
+        // Rain lines, in units of half the screen height
+        private const val RAIN_FAR_HALF_WIDTH = 0.0016f
+        private const val RAIN_NEAR_HALF_WIDTH = 0.0052f
+        private const val RAIN_FAR_OPACITY = 0.55f
+        private const val RAIN_NEAR_OPACITY = 0.50f
+        private const val RAIN_LINE_STRETCH = 1.5f
+
         private const val FLASH_RADIUS_PER_SCALE = 1.25f
         private const val BG_FLASH_RADIUS_FACTOR = 1.3f
 
@@ -847,85 +854,37 @@ class StormRenderer(
         if (rainVertexData.size < requiredSize) {
             rainVertexData = FloatArray(requiredSize)
         }
-        val vertexData = rainVertexData
+        val minHalfW = if (viewportHeight > 0) 2f / viewportHeight else 0f
         var idx = 0
         for (drop in sortedDrops) {
             val zDepth = drop.z
-            // halfW is set to R * drop.length (R=0.50 in rain.frag) so the
-            // head circle maps to a round shape. Multiplier 0.08 narrows the
-            // drop significantly so it looks thin and elegant.
-            val halfW = (drop.length * 0.11f).coerceAtLeast(0.001f)
-            
+            // Closer lines look wider, longer and, being out of focus, more see-through
+            val closeness = ((zDepth - 0.2f) / 0.8f).coerceIn(0f, 1f)
+            val lineHalfW = RAIN_FAR_HALF_WIDTH + (RAIN_NEAR_HALF_WIDTH - RAIN_FAR_HALF_WIDTH) * closeness
+            // Never thinner than the screen can draw: it gets fainter instead, or it would flicker
+            val halfW = maxOf(lineHalfW, minHalfW)
+            val opacity = (RAIN_FAR_OPACITY + (RAIN_NEAR_OPACITY - RAIN_FAR_OPACITY) * closeness) *
+                (lineHalfW / halfW) * (drop.parentCloud?.opacity ?: 1.0f)
+
+            val length = drop.length * RAIN_LINE_STRETCH
             val x1 = drop.positionX + sceneManager.rainShiftX(drop)
             val y1 = drop.positionY + if (drop.spawnFromCloud) gyroShiftY(drop.cloudDepth) else 0f
-            val x2 = x1 + drop.dirX * drop.length
-            val y2 = y1 + drop.dirY * drop.length
-            
-            // Tail tapers to a narrow point (10% of head width) so geometry
-            // itself forms a teardrop — no more square tip at low resolutions.
-            val tailHalfW = halfW * 0.10f
-            val tailOffsetX = -drop.dirY * tailHalfW
-            val tailOffsetY = drop.dirX * tailHalfW
-            // Head keeps full width for the round bulb
-            val headOffsetX = -drop.dirY * halfW
-            val headOffsetY = drop.dirX * halfW
-            
-            // Calculate opacity based on parent cloud (if any)
-            val opacity = drop.parentCloud?.opacity ?: 1.0f
-            
-            // Triangle 1: Tail Left, Tail Right, Head Left
-            // Vertex 1: Tail Left
-            vertexData[idx++] = x1 - tailOffsetX
-            vertexData[idx++] = y1 - tailOffsetY
-            vertexData[idx++] = zDepth
-            vertexData[idx++] = 0.45f  // near center U for narrow tip
-            vertexData[idx++] = 0.0f
-            vertexData[idx++] = opacity
-            
-            // Vertex 2: Tail Right
-            vertexData[idx++] = x1 + tailOffsetX
-            vertexData[idx++] = y1 + tailOffsetY
-            vertexData[idx++] = zDepth
-            vertexData[idx++] = 0.55f  // near center U for narrow tip
-            vertexData[idx++] = 0.0f
-            vertexData[idx++] = opacity
-            
-            // Vertex 3: Head Left
-            vertexData[idx++] = x2 - headOffsetX
-            vertexData[idx++] = y2 - headOffsetY
-            vertexData[idx++] = zDepth
-            vertexData[idx++] = 0.0f
-            vertexData[idx++] = 1.0f
-            vertexData[idx++] = opacity
-            
-            // Triangle 2: Head Left, Tail Right, Head Right
-            // Vertex 4: Head Left
-            vertexData[idx++] = x2 - headOffsetX
-            vertexData[idx++] = y2 - headOffsetY
-            vertexData[idx++] = zDepth
-            vertexData[idx++] = 0.0f
-            vertexData[idx++] = 1.0f
-            vertexData[idx++] = opacity
-            
-            // Vertex 5: Tail Right
-            vertexData[idx++] = x1 + tailOffsetX
-            vertexData[idx++] = y1 + tailOffsetY
-            vertexData[idx++] = zDepth
-            vertexData[idx++] = 0.55f  // near center U for narrow tip
-            vertexData[idx++] = 0.0f
-            vertexData[idx++] = opacity
-            
-            // Vertex 6: Head Right
-            vertexData[idx++] = x2 + headOffsetX
-            vertexData[idx++] = y2 + headOffsetY
-            vertexData[idx++] = zDepth
-            vertexData[idx++] = 1.0f
-            vertexData[idx++] = 1.0f
-            vertexData[idx++] = opacity
+            val x2 = x1 + drop.dirX * length
+            val y2 = y1 + drop.dirY * length
+            val offsetX = -drop.dirY * halfW
+            val offsetY = drop.dirX * halfW
+
+            // Two triangles: top left, top right, bottom left / bottom left, top right, bottom right
+            idx = putRainVertex(idx, x1 - offsetX, y1 - offsetY, closeness, 0f, 0f, opacity)
+            idx = putRainVertex(idx, x1 + offsetX, y1 + offsetY, closeness, 1f, 0f, opacity)
+            idx = putRainVertex(idx, x2 - offsetX, y2 - offsetY, closeness, 0f, 1f, opacity)
+            idx = putRainVertex(idx, x2 - offsetX, y2 - offsetY, closeness, 0f, 1f, opacity)
+            idx = putRainVertex(idx, x1 + offsetX, y1 + offsetY, closeness, 1f, 0f, opacity)
+            idx = putRainVertex(idx, x2 + offsetX, y2 + offsetY, closeness, 1f, 1f, opacity)
         }
 
         val rainBuffer = getRainBuffer(requiredSize).apply {
-            put(vertexData, 0, requiredSize)
+            put(rainVertexData, 0, requiredSize)
             position(0)
         }
 
@@ -995,6 +954,17 @@ class StormRenderer(
             vertexData[idx++] = line.positionY
             vertexData[idx++] = line.z
             vertexData[idx++] = lineAlpha
+    private fun putRainVertex(start: Int, x: Float, y: Float, depth: Float, u: Float, v: Float, opacity: Float): Int {
+        val data = rainVertexData
+        data[start] = x
+        data[start + 1] = y
+        data[start + 2] = depth
+        data[start + 3] = u
+        data[start + 4] = v
+        data[start + 5] = opacity
+        return start + 6
+    }
+
 
             // End vertex
             vertexData[idx++] = line.positionX + line.dirX * line.length
