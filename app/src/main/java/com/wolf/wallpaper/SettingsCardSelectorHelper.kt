@@ -56,8 +56,8 @@ object SettingsCardSelectorHelper {
             width = ViewGroup.LayoutParams.MATCH_PARENT
         }
 
-        val settingTitle = title ?: findSettingTitle(container) ?: "Seleccionar opción"
-        val settingSubtitle = subtitle ?: "Selecciona una opción para previsualizar en tiempo real"
+        val settingTitle = title ?: findSettingTitle(container) ?: context.getString(R.string.picker_option_title)
+        val settingSubtitle = subtitle ?: context.getString(R.string.picker_option_subtitle)
 
         val rowCard = MaterialCardView(context).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -142,7 +142,7 @@ object SettingsCardSelectorHelper {
             ).apply {
                 topMargin = 2.px()
             }
-            text = "Toca para cambiar"
+            text = context.getString(R.string.picker_tap_to_change)
             setTextColor(ContextCompat.getColor(context, R.color.settings_text_secondary))
             textSize = 12f
         }

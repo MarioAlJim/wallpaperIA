@@ -43,6 +43,7 @@ class StormCloud(
     private var flashDuration = 0f
     private var timeSinceLastFlash = 0f
     private var nextFlashDelay = 0f
+    private var delayFrequency = 0 // Frequency that nextFlashDelay was computed for
     private var isFlashActive = false
 
     companion object {
@@ -128,8 +129,16 @@ class StormCloud(
 
         // Individual cloud flash logic
         if (isCloudFlashEnabled && flashFrequency > 0) {
-            if (nextFlashDelay <= 0f) {
+            if (flashFrequency != delayFrequency) {
+                // Rescale the current wait instead of finishing one computed for the old frequency
+                val waitProgress = if (nextFlashDelay > 0f) {
+                    (timeSinceLastFlash / nextFlashDelay).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
                 nextFlashDelay = frequencyToDelay(flashFrequency)
+                timeSinceLastFlash = waitProgress * nextFlashDelay
+                delayFrequency = flashFrequency
             }
             if (isFlashActive) {
                 flashTimer += deltaTime
@@ -180,6 +189,7 @@ class StormCloud(
             isFlashActive = false
             flashIntensity = 0f
             nextFlashDelay = 0f
+            delayFrequency = 0
             timeSinceLastFlash = 0f
         }
     }

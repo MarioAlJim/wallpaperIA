@@ -841,6 +841,62 @@ class SceneManagerTest {
     }
 
     @Test
+    fun testVariableStormKeepsStrikingDuringRampToChaotic() {
+        val runs = 20
+        var strikes = 0
+        repeat(runs) {
+            val sceneManager = SceneManager(mockContext, mockConfig)
+            sceneManager.onSurfaceChanged(1080, 1920)
+            mockConfig.mockStormVariableEnabled = true
+            mockConfig.mockStormVariableDuration = SceneManager.DURATION_MEDIA
+            // Calm (50s) + transition (10s) + medium (30s) -> start of the 10s ramp to chaotic
+            sceneManager.update(90.0f)
+            assertEquals(SceneManager.VariableStormPhase.TRANSITION_TO_CHAOTIC, sceneManager.getStormPhase())
+
+            val wasActive = BooleanArray(sceneManager.lightnings.size) { sceneManager.lightnings[it].isActive }
+            while (sceneManager.getStormPhase() == SceneManager.VariableStormPhase.TRANSITION_TO_CHAOTIC) {
+                sceneManager.update(1f / 60f)
+                sceneManager.lightnings.forEachIndexed { index, l ->
+                    if (l.isActive && !wasActive[index]) strikes++
+                    wasActive[index] = l.isActive
+                }
+            }
+        }
+        // Delays go from about 6s down to 1.3s along the ramp: around 3 strikes per run
+        assertTrue("Only $strikes strikes in $runs ramps", strikes >= runs * 2)
+    }
+
+    @Test
+    fun testVariableStormDrivesCloudFlashFrequency() {
+        mockConfig.mockCloudFlashFrequency = 0 // The cycle must win over the static setting
+        mockConfig.mockStormVariableEnabled = true
+        mockConfig.mockStormVariableDuration = SceneManager.DURATION_MEDIA
+        val sceneManager = SceneManager(mockContext, mockConfig)
+        sceneManager.onSurfaceChanged(1080, 1920)
+        sceneManager.update(100.0f)
+        assertEquals(SceneManager.VariableStormPhase.CHAOTIC, sceneManager.getStormPhase())
+
+        var flashed = false
+        repeat(20 * 60) {
+            sceneManager.update(1f / 60f)
+            if (sceneManager.getClouds().any { it.flashIntensity > 0f }) flashed = true
+        }
+        assertTrue("Clouds should flash in the chaotic phase", flashed)
+    }
+
+    @Test
+    fun testCloudFlashWaitAdaptsToFrequencyChange() {
+        val cloud = StormCloud(0, 0f, 0f, 0f, 1f, 1f, 0)
+        cloud.update(1.0f, 0f, 1f, true, 10, 0) // Rare: waits at least 26s
+        var flashed = false
+        repeat(60) {
+            cloud.update(1f / 60f, 0f, 1f, true, 100, 0) // Very frequent: at most 0.35s
+            if (cloud.flashIntensity > 0f) flashed = true
+        }
+        assertTrue("The pending wait should shrink with the new frequency", flashed)
+    }
+
+    @Test
     fun testVariableStormPhaseDurationCorta() {
         val sceneManager = SceneManager(mockContext, mockConfig)
         sceneManager.onSurfaceChanged(1080, 1920)

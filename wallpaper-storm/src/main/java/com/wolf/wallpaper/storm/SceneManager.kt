@@ -295,7 +295,7 @@ class SceneManager(
         }
         val dynamicsSpeed = configProvider.getCloudDynamicsSpeed() / 100f
         val isCloudFlashEnabled = configProvider.isCloudFlashEnabled()
-        val flashFrequency = configProvider.getCloudFlashFrequency()
+        val flashFrequency = cloudFlashFrequency
         val flashColorIndex = configProvider.getCloudFlashColorIndex()
         for (cloud in clouds) {
             cloud.update(
@@ -625,9 +625,17 @@ class SceneManager(
         }
 
         if (targetLightning != lightningFrequency) {
+            // Keep the fraction of the wait already elapsed: the variable storm changes the
+            // frequency many times per transition, and restarting the count each time would
+            // hold back every bolt until the ramp ends.
+            val waitProgress = if (lightningFrequency > 0 && nextLightningDelay > 0f) {
+                (timeSinceLastLightning / nextLightningDelay).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
             lightningFrequency = targetLightning
-            timeSinceLastLightning = 0f
             setupNextLightningDelay()
+            timeSinceLastLightning = if (lightningFrequency > 0) waitProgress * nextLightningDelay else 0f
         }
 
         if (targetCloudFlashFreq != cloudFlashFrequency) {

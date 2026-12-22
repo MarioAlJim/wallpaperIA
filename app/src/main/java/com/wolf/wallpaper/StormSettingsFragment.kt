@@ -813,7 +813,7 @@ class StormSettingsFragment : Fragment() {
                 cloudFreq <= 93 -> freqOptions.getOrNull(3) ?: ""
                 else -> freqOptions.getOrNull(4) ?: ""
             }
-            getString(R.string.summary_active_with_val, cloudFreqText)
+            if (isVariable) getString(R.string.summary_active_cycle) else getString(R.string.summary_active_with_val, cloudFreqText)
         } else {
             getString(R.string.summary_inactive)
         }

@@ -39,8 +39,8 @@ object SettingsBottomSheetHelper {
 
     private data class HelpFeatureItem(
         val iconRes: Int,
-        val title: String,
-        val description: String
+        val titleRes: Int,
+        val descriptionRes: Int
     )
 
     /**
@@ -89,33 +89,33 @@ object SettingsBottomSheetHelper {
         val features = listOf(
             HelpFeatureItem(
                 R.drawable.ic_storm,
-                "Tormenta Variable",
-                "Ciclos automáticos que alternan calma y ráfagas con duración personalizable (Corta, Media o Larga)."
+                R.string.help_variable_title,
+                R.string.help_variable_desc
             ),
             HelpFeatureItem(
                 R.drawable.ic_bolt,
-                "Brillo Global",
-                "Ajusta el nivel base de iluminación ambiental. Los relámpagos iluminan dinámicamente toda la escena."
+                R.string.help_brightness_title,
+                R.string.help_brightness_desc
             ),
             HelpFeatureItem(
                 R.drawable.ic_cloud,
-                "Nubes y Viento",
-                "Controla densidad y velocidad en capas escalonadas con variación de forma, además de dirección, fuerza y líneas de viento."
+                R.string.help_clouds_title,
+                R.string.help_clouds_desc
             ),
             HelpFeatureItem(
                 R.drawable.ic_rain,
-                "Lluvia y Gotas en Pantalla",
-                "Densidad, velocidad cromática, origen de caída y gotas sobre el cristal con efecto lupa y refracción."
+                R.string.help_rain_title,
+                R.string.help_rain_desc
             ),
             HelpFeatureItem(
                 R.drawable.ic_lightning,
-                "Rayos y Relámpagos",
-                "Frecuencia, duración, color de los arcos eléctricos, destellos internos en nubes e invocación al tocar la pantalla."
+                R.string.help_lightning_title,
+                R.string.help_lightning_desc
             ),
             HelpFeatureItem(
                 R.drawable.ic_background,
-                "Lienzo de Fondo",
-                "Elige entre modo Puras Nubes (cielo dinámico sin siluetas, como en la app original), paisajes predeterminados o una foto personalizada."
+                R.string.help_background_title,
+                R.string.help_background_desc
             )
         )
 
@@ -123,8 +123,8 @@ object SettingsBottomSheetHelper {
         features.forEach { item ->
             val itemView = inflater.inflate(R.layout.item_help_feature, featuresContainer, false)
             itemView.findViewById<ImageView>(R.id.imageFeatureIcon).setImageResource(item.iconRes)
-            itemView.findViewById<TextView>(R.id.textFeatureTitle).text = item.title
-            itemView.findViewById<TextView>(R.id.textFeatureDesc).text = item.description
+            itemView.findViewById<TextView>(R.id.textFeatureTitle).setText(item.titleRes)
+            itemView.findViewById<TextView>(R.id.textFeatureDesc).setText(item.descriptionRes)
             featuresContainer.addView(itemView)
         }
 
@@ -285,7 +285,7 @@ object SettingsBottomSheetHelper {
     fun showDynamicColorPickerSheet(
         context: Context,
         title: String,
-        subtitle: String = "Selecciona un color para ver el efecto en tiempo real",
+        subtitle: String = context.getString(R.string.picker_color_subtitle),
         elementType: ElementType,
         options: List<DynamicColorOption>,
         selectedIndex: Int,
@@ -451,7 +451,7 @@ object SettingsBottomSheetHelper {
     fun showDynamicOptionPickerSheet(
         context: Context,
         title: String,
-        subtitle: String = "Selecciona una opción para previsualizar en tiempo real",
+        subtitle: String = context.getString(R.string.picker_option_subtitle),
         options: Array<String>,
         selectedIndex: Int,
         previewFactory: ((optionIndex: Int) -> View?)? = null,

@@ -260,4 +260,43 @@
     <string name="quick_profile_medium_desc">4 clouds, medium rain, moderate lightning and gentle breeze</string>
     <string name="quick_profile_low_desc">2 clouds, light drizzle and minimal battery usage</string>
     <string name="quick_profile_custom_desc">Custom manual tuning</string>
+
+    <!-- Tutorial, help and pickers -->
+    <string name="tutorial_theme_title">App theme</string>
+    <string name="tutorial_theme_desc">Changes how this settings screen looks (Auto/Light/Dark). It does not affect the live wallpaper.</string>
+    <string name="tutorial_preview_title">Live preview</string>
+    <string name="tutorial_preview_desc">See your changes in real time inside the phone frame. Tap to summon lightning, or swipe to try the parallax effect.</string>
+    <string name="tutorial_quick_title">Quick settings</string>
+    <string name="tutorial_quick_desc">Instantly adjust the amount of effects, global brightness, variable storm (automatic cycles), touch lightning and the 3D gyroscope.</string>
+    <string name="tutorial_clouds_title">Clouds and wind</string>
+    <string name="tutorial_clouds_desc">Opens cloud density and speed (clouds are layered and vary in shape), plus wind direction, strength and wind lines.</string>
+    <string name="tutorial_rain_title">Rain</string>
+    <string name="tutorial_rain_desc">Controls rain density, speed and color, where it falls from (clouds or edges), and the droplets on the screen that magnify and bend the image.</string>
+    <string name="tutorial_lightning_title">Lightning</string>
+    <string name="tutorial_lightning_desc">Sets how often lightning strikes, how long it lasts and its color, plus flashes inside the clouds and lightning when you touch the screen.</string>
+    <string name="tutorial_background_title">Background</string>
+    <string name="tutorial_background_desc">Choose the background: Pure Clouds (a moving sky with no silhouettes, like the original app), built-in landscapes or your own image from the gallery.</string>
+    <string name="tutorial_help_title">Help button</string>
+    <string name="tutorial_help_desc">Tap this icon at any time to see a summary of every section or to replay this interactive tutorial.</string>
+    <string name="tutorial_apply_title">Apply</string>
+    <string name="tutorial_apply_desc">When you are happy with your settings, tap here to set this scene as your live wallpaper.</string>
+    <string name="help_variable_title">Variable storm</string>
+    <string name="help_variable_desc">Automatic cycles that alternate calm and bursts, with a duration you choose (Short, Medium or Long).</string>
+    <string name="help_brightness_title">Global brightness</string>
+    <string name="help_brightness_desc">Sets the base light level of the scene. Lightning lights up the whole scene as it strikes.</string>
+    <string name="help_clouds_title">Clouds and wind</string>
+    <string name="help_clouds_desc">Controls the density and speed of the layered, varied clouds, plus wind direction, strength and wind lines.</string>
+    <string name="help_rain_title">Rain and screen droplets</string>
+    <string name="help_rain_desc">Density, speed, color, where the rain falls from, and droplets on the glass that magnify and bend the image.</string>
+    <string name="help_lightning_title">Lightning and flashes</string>
+    <string name="help_lightning_desc">Frequency, duration and color of the bolts, flashes inside the clouds, and lightning when you touch the screen.</string>
+    <string name="help_background_title">Background</string>
+    <string name="help_background_desc">Choose Pure Clouds (a moving sky with no silhouettes, like the original app), built-in landscapes or your own photo.</string>
+    <string name="picker_color_subtitle">Choose a color to see the effect in real time</string>
+    <string name="picker_option_subtitle">Choose an option to preview it in real time</string>
+    <string name="picker_option_title">Choose an option</string>
+    <string name="picker_tap_to_change">Tap to change</string>
+    <string name="tutorial_skip">Skip tutorial</string>
+    <string name="tutorial_step_counter">Step %1$d of %2$d</string>
+    <string name="tutorial_next">Next</string>
 </resources>

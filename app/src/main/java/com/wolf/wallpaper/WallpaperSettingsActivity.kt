@@ -342,48 +342,48 @@ class WallpaperSettingsActivity : AppCompatActivity() {
     private fun buildStormTutorialSteps(): List<TutorialStep> = listOf(
         TutorialStep(
             R.id.layoutThemeMode,
-            "Tema de la app",
-            "Cambia el tema visual de esta pantalla de ajustes (Auto/Claro/Oscuro). No afecta al fondo de pantalla animado."
+            R.string.tutorial_theme_title,
+            R.string.tutorial_theme_desc
         ),
         TutorialStep(
             R.id.cardLivePreview,
-            "Vista Previa en Vivo",
-            "Observa tus cambios en tiempo real dentro del marco del teléfono. Toca para invocar rayos o desliza para probar el efecto parallax."
+            R.string.tutorial_preview_title,
+            R.string.tutorial_preview_desc
         ),
         TutorialStep(
             R.id.layoutQuickConfigPanel,
-            "Configuración Rápida",
-            "Ajusta al instante la cantidad de efectos, el brillo global, la tormenta variable (ciclos automáticos), los rayos táctiles y el giroscopio 3D."
+            R.string.tutorial_quick_title,
+            R.string.tutorial_quick_desc
         ),
         TutorialStep(
             R.id.headerCloudsWind,
-            "Nubes y Viento",
-            "Despliega la densidad y velocidad de las nubes (escalonadas en capas con variación de formas), además de dirección, intensidad y líneas de viento."
+            R.string.tutorial_clouds_title,
+            R.string.tutorial_clouds_desc
         ),
         TutorialStep(
             R.id.headerRain,
-            "Lluvia",
-            "Controla la intensidad, velocidad y color de la lluvia, origen de caída (nubes o bordes) y las gotas sobre la pantalla con efecto lupa y refracción."
+            R.string.tutorial_rain_title,
+            R.string.tutorial_rain_desc
         ),
         TutorialStep(
             R.id.headerLightning,
-            "Rayos",
-            "Configura la frecuencia, duración y color de los rayos, destellos internos en nubes e interacción táctil para invocarlos al tocar la pantalla."
+            R.string.tutorial_lightning_title,
+            R.string.tutorial_lightning_desc
         ),
         TutorialStep(
             R.id.headerBackground,
-            "Fondo",
-            "Elige el modo de fondo: Puras Nubes (cielo dinámico sin siluetas, como en la app original), paisajes predeterminados o una imagen personalizada de tu galería."
+            R.string.tutorial_background_title,
+            R.string.tutorial_background_desc
         ),
         TutorialStep(
             R.id.buttonHeaderHelp,
-            "Botón de Ayuda",
-            "Toca este ícono en cualquier momento para ver un resumen de todas las secciones, o repetir este tutorial interactivo."
+            R.string.tutorial_help_title,
+            R.string.tutorial_help_desc
         ),
         TutorialStep(
             R.id.buttonApplyWallpaper,
-            "Aplicar",
-            "Cuando estés conforme con los ajustes, toca aquí para establecer esta escena como tu fondo de pantalla en vivo."
+            R.string.tutorial_apply_title,
+            R.string.tutorial_apply_desc
         )
     )
 }

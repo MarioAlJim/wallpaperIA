@@ -260,4 +260,43 @@
     <string name="quick_profile_medium_desc">4 nubes, lluvia media, rayos moderados y brisa suave</string>
     <string name="quick_profile_low_desc">2 nubes, llovizna ligera y consumo mínimo de batería</string>
     <string name="quick_profile_custom_desc">Ajuste manual personalizado</string>
+
+    <!-- Tutorial, ayuda y selectores -->
+    <string name="tutorial_theme_title">Tema de la app</string>
+    <string name="tutorial_theme_desc">Cambia el tema visual de esta pantalla de ajustes (Auto/Claro/Oscuro). No afecta al fondo de pantalla animado.</string>
+    <string name="tutorial_preview_title">Vista Previa en Vivo</string>
+    <string name="tutorial_preview_desc">Observa tus cambios en tiempo real dentro del marco del teléfono. Toca para invocar rayos o desliza para probar el efecto parallax.</string>
+    <string name="tutorial_quick_title">Configuración Rápida</string>
+    <string name="tutorial_quick_desc">Ajusta al instante la cantidad de efectos, el brillo global, la tormenta variable (ciclos automáticos), los rayos táctiles y el giroscopio 3D.</string>
+    <string name="tutorial_clouds_title">Nubes y Viento</string>
+    <string name="tutorial_clouds_desc">Despliega la densidad y velocidad de las nubes (escalonadas en capas con variación de formas), además de dirección, intensidad y líneas de viento.</string>
+    <string name="tutorial_rain_title">Lluvia</string>
+    <string name="tutorial_rain_desc">Controla la intensidad, velocidad y color de la lluvia, origen de caída (nubes o bordes) y las gotas sobre la pantalla con efecto lupa y refracción.</string>
+    <string name="tutorial_lightning_title">Rayos</string>
+    <string name="tutorial_lightning_desc">Configura la frecuencia, duración y color de los rayos, destellos internos en nubes e interacción táctil para invocarlos al tocar la pantalla.</string>
+    <string name="tutorial_background_title">Fondo</string>
+    <string name="tutorial_background_desc">Elige el modo de fondo: Puras Nubes (cielo dinámico sin siluetas, como en la app original), paisajes predeterminados o una imagen personalizada de tu galería.</string>
+    <string name="tutorial_help_title">Botón de Ayuda</string>
+    <string name="tutorial_help_desc">Toca este ícono en cualquier momento para ver un resumen de todas las secciones, o repetir este tutorial interactivo.</string>
+    <string name="tutorial_apply_title">Aplicar</string>
+    <string name="tutorial_apply_desc">Cuando estés conforme con los ajustes, toca aquí para establecer esta escena como tu fondo de pantalla en vivo.</string>
+    <string name="help_variable_title">Tormenta Variable</string>
+    <string name="help_variable_desc">Ciclos automáticos que alternan calma y ráfagas con duración personalizable (Corta, Media o Larga).</string>
+    <string name="help_brightness_title">Brillo Global</string>
+    <string name="help_brightness_desc">Ajusta el nivel base de iluminación ambiental. Los relámpagos iluminan dinámicamente toda la escena.</string>
+    <string name="help_clouds_title">Nubes y Viento</string>
+    <string name="help_clouds_desc">Controla densidad y velocidad en capas escalonadas con variación de forma, además de dirección, fuerza y líneas de viento.</string>
+    <string name="help_rain_title">Lluvia y Gotas en Pantalla</string>
+    <string name="help_rain_desc">Densidad, velocidad cromática, origen de caída y gotas sobre el cristal con efecto lupa y refracción.</string>
+    <string name="help_lightning_title">Rayos y Relámpagos</string>
+    <string name="help_lightning_desc">Frecuencia, duración, color de los arcos eléctricos, destellos internos en nubes e invocación al tocar la pantalla.</string>
+    <string name="help_background_title">Lienzo de Fondo</string>
+    <string name="help_background_desc">Elige entre modo Puras Nubes (cielo dinámico sin siluetas, como en la app original), paisajes predeterminados o una foto personalizada.</string>
+    <string name="picker_color_subtitle">Selecciona un color para ver el efecto en tiempo real</string>
+    <string name="picker_option_subtitle">Selecciona una opción para previsualizar en tiempo real</string>
+    <string name="picker_option_title">Seleccionar opción</string>
+    <string name="picker_tap_to_change">Toca para cambiar</string>
+    <string name="tutorial_skip">Saltar tutorial</string>
+    <string name="tutorial_step_counter">Paso %1$d de %2$d</string>
+    <string name="tutorial_next">Siguiente</string>
 </resources>
