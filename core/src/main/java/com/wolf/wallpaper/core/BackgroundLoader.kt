@@ -31,8 +31,13 @@ class BackgroundLoader<T : Any>(
 
     fun isPending(index: Int): Boolean = futures[index] != null
 
-    /** First item that is ready to be picked up without waiting, or -1. */
-    fun nextReady(): Int = futures.indexOfFirst { it != null && it.isDone }
+    /** First item that is ready to be picked up without waiting and that [accept] lets through, or -1. */
+    fun nextReady(accept: (Int) -> Boolean = { true }): Int {
+        for (i in futures.indices) {
+            if (futures[i]?.isDone == true && accept(i)) return i
+        }
+        return -1
+    }
 
     /** Picks up an item, waiting for it if needed. Null if it failed or was already picked up. */
     fun take(index: Int): T? {

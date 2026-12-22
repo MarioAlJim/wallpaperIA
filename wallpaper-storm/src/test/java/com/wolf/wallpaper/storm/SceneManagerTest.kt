@@ -1261,6 +1261,29 @@ class SceneManagerTest {
     }
 
     @Test
+    fun comingBackAfterAWhile_showsAnotherSky() {
+        for (count in intArrayOf(1, 2, 5, 10)) {
+            mockConfig.mockCloudDensity = count
+            val scene = SceneManager(mockContext, mockConfig)
+            scene.onReturnToView() // Before it has a size: nothing to do yet
+            scene.onSurfaceChanged(1080, 2400)
+            scene.update(0.016f)
+            val aspect = 1080f / 2400f
+            var smallest = aspect
+            var largest = -aspect
+            repeat(60) {
+                scene.onReturnToView()
+                assertEquals(count, scene.getClouds().size)
+                assertEquals(count, scene.countVisibleClouds())
+                val x = scene.getClouds().minByOrNull { it.id }!!.positionX
+                smallest = minOf(smallest, x)
+                largest = maxOf(largest, x)
+            }
+            assertTrue("The first cloud only moved from $smallest to $largest", largest - smallest > aspect)
+        }
+    }
+
+    @Test
     fun testFewerCloudsKeepsTheVisibleOnes() {
         mockConfig.mockWindIntensity = 100
         for (attempt in 0 until 50) {

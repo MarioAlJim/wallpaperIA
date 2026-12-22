@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.opengl.GLES30
 import android.opengl.Matrix
+import android.os.SystemClock
 import com.wolf.wallpaper.core.BackgroundLoader
 import com.wolf.wallpaper.core.ConfigManager
 import com.wolf.wallpaper.core.GLRenderer
@@ -33,8 +34,15 @@ class StormRenderer(
 
     // Texture IDs
     private var cloudTextures = IntArray(0) // 0 while it is not loaded
-    private val lightningTextures = mutableListOf<Int>()
-    private val lightningAspects = mutableListOf<Float>()
+    private var lightningTextures = IntArray(0)
+    private var lightningAspects = FloatArray(0)
+
+    // Only some of the images are loaded at a time. The others take turns, see swapImages
+    private var cloudImages = ImagePool(emptyList(), 0)
+    private var lightningImages = ImagePool(emptyList(), 0)
+    private var loadingSlots: List<Int> = emptyList() // Clouds first, then bolts
+    private var isSwappingImages = false
+    private var lastUpdateMillis = 0L
 
     // Clouds first and then bolts, decoded in the background and uploaded little by little
     private var imageLoader: BackgroundLoader<Bitmap>? = null
@@ -49,6 +57,10 @@ class StormRenderer(
 
     companion object {
         private const val IMAGE_MAX_SIZE = 512
+
+        // Away for less than this, the scene carries on where it was
+        private const val NEW_SKY_AFTER_MILLIS = 3000L
+        private const val IMAGES_PER_SWAP = 3
 
         private const val CLOUD_BG_DISPLAY_TIME = 15.0f
         private const val CLOUD_BG_TRANSITION_TIME = 3.5f
@@ -289,20 +301,53 @@ class StormRenderer(
 
     private fun startLoadingImages() {
         imageLoader?.cancel()
-        val clouds = listImages("clouds", SceneManager.MAX_CLOUD_TEXTURES)
-        val bolts = listImages("lightning", SceneManager.MAX_LIGHTNING_TEXTURES)
-        cloudTextures = IntArray(clouds.size)
-        lightningTextures.clear()
-        lightningAspects.clear()
+        cloudImages = ImagePool(listImages("clouds"), SceneManager.MAX_CLOUD_TEXTURES)
+        lightningImages = ImagePool(listImages("lightning"), SceneManager.MAX_LIGHTNING_TEXTURES)
+        cloudTextures = IntArray(cloudImages.size)
+        lightningTextures = IntArray(lightningImages.size)
+        lightningAspects = FloatArray(lightningImages.size)
         sceneManager.lightningReady = false
-        imageLoader = BackgroundLoader(clouds + bolts, discard = { it.recycle() }) { path ->
+        isSwappingImages = false
+        val paths = cloudImages.loaded + lightningImages.loaded
+        loadImages(paths.indices.toList(), paths)
+    }
+
+    private fun loadImages(slots: List<Int>, paths: List<String>) {
+        loadingSlots = slots
+        imageLoader = BackgroundLoader(paths, discard = { it.recycle() }) { path ->
             GLRenderUtils.decodeAsset(context, path, IMAGE_MAX_SIZE)
         }
     }
 
-    private fun listImages(folder: String, limit: Int): List<String> = try {
+    /** Changes a few of the images that are not on screen for others that were not loaded. */
+    private fun swapImages() {
+        if (imageLoader != null) return
+        val slots = mutableListOf<Int>()
+        val paths = mutableListOf<String>()
+        fun swap(pool: ImagePool, firstSlot: Int) {
+            val free = pool.loaded.indices.filter { !isSlotInUse(firstSlot + it) }.shuffled()
+            for (slot in free.take(IMAGES_PER_SWAP)) {
+                paths.add(pool.swap(slot) ?: break)
+                slots.add(firstSlot + slot)
+            }
+        }
+        swap(cloudImages, 0)
+        swap(lightningImages, cloudImages.size)
+        if (slots.isEmpty()) return
+        isSwappingImages = true
+        loadImages(slots, paths)
+    }
+
+    private fun isSlotInUse(slot: Int): Boolean = if (slot < cloudTextures.size) {
+        sceneManager.getClouds().any { it.textureIndex % cloudTextures.size == slot }
+    } else {
+        val bolt = slot - cloudTextures.size
+        sceneManager.lightnings.any { it.isActive && it.selectedTextureIndex % lightningTextures.size == bolt }
+    }
+
+    private fun listImages(folder: String): List<String> = try {
         (context.assets.list(folder) ?: emptyArray())
-            .filter { it.endsWith(".png") || it.endsWith(".webp") }.sorted().take(limit).map { "$folder/$it" }
+            .filter { it.endsWith(".png") || it.endsWith(".webp") }.map { "$folder/$it" }
     } catch (e: IOException) {
         emptyList()
     }
@@ -313,15 +358,23 @@ class StormRenderer(
      */
     private fun uploadLoadedImages() {
         val loader = imageLoader ?: return
-        for (cloud in sceneManager.getClouds()) {
-            if (cloudTextures.isEmpty()) break
-            val index = cloud.textureIndex % cloudTextures.size
-            if (loader.isPending(index)) uploadImage(loader, index)
+        if (!isSwappingImages) {
+            for (cloud in sceneManager.getClouds()) {
+                if (cloudTextures.isEmpty()) break
+                val index = cloud.textureIndex % cloudTextures.size
+                if (loader.isPending(index)) uploadImage(loader, index)
+            }
         }
-        val ready = loader.nextReady()
+        // An image is never changed while it is being seen
+        val ready = loader.nextReady { !isSwappingImages || !isSlotInUse(loadingSlots[it]) }
         if (ready >= 0) uploadImage(loader, ready)
         if (loader.pendingCount == 0) {
-            sceneManager.lightningImageAspects = lightningAspects.toFloatArray()
+            // A bolt that could not be loaded is drawn with another one, with its shape
+            val spare = lightningTextures.indexOfFirst { it != 0 }
+            for (i in lightningTextures.indices) {
+                if (lightningTextures[i] == 0 && spare >= 0) lightningAspects[i] = lightningAspects[spare]
+            }
+            sceneManager.lightningImageAspects = if (spare >= 0) lightningAspects else null
             sceneManager.lightningReady = true
             imageLoader = null
         }
@@ -332,12 +385,20 @@ class StormRenderer(
         val aspect = bitmap.width.toFloat() / bitmap.height
         val texture = GLRenderUtils.uploadTexture(bitmap)
         if (texture == 0) return
-        if (index < cloudTextures.size) {
-            cloudTextures[index] = texture
+        val slot = loadingSlots[index]
+        if (slot < cloudTextures.size) {
+            deleteTexture(cloudTextures[slot])
+            cloudTextures[slot] = texture
         } else {
-            lightningTextures.add(texture)
-            lightningAspects.add(aspect)
+            val bolt = slot - cloudTextures.size
+            deleteTexture(lightningTextures[bolt])
+            lightningTextures[bolt] = texture
+            lightningAspects[bolt] = aspect
         }
+    }
+
+    private fun deleteTexture(texture: Int) {
+        if (texture != 0) GLES30.glDeleteTextures(1, intArrayOf(texture), 0)
     }
 
     // An image that could not be loaded is replaced by any other one
@@ -345,6 +406,12 @@ class StormRenderer(
         if (cloudTextures.isEmpty()) return 0
         val texture = cloudTextures[cloud.textureIndex % cloudTextures.size]
         return if (texture != 0) texture else cloudTextures.firstOrNull { it != 0 } ?: 0
+    }
+
+    private fun lightningTexture(lightning: Lightning): Int {
+        if (lightningTextures.isEmpty()) return 0
+        val texture = lightningTextures[lightning.selectedTextureIndex % lightningTextures.size]
+        return if (texture != 0) texture else lightningTextures.firstOrNull { it != 0 } ?: 0
     }
 
     private fun cacheUniformLocations() {
@@ -443,7 +510,15 @@ class StormRenderer(
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
         return textureId
     }
+    override fun onVisibilityChanged(visible: Boolean) {
+        if (!visible || lastUpdateMillis == 0L) return
+        if (SystemClock.elapsedRealtime() - lastUpdateMillis < NEW_SKY_AFTER_MILLIS) return
+        sceneManager.onReturnToView()
+        swapImages()
+    }
+
     override fun onUpdate(deltaTime: Float) {
+        lastUpdateMillis = SystemClock.elapsedRealtime()
         elapsedTime += deltaTime
         val lerpFactor = 5f * deltaTime
         sensorTiltX += (targetTiltX - sensorTiltX) * lerpFactor
@@ -1122,7 +1197,8 @@ class StormRenderer(
 
         var lastBoundTexture = -1
         for (lightning in activeLightnings) {
-            if (lightningTextures.isNotEmpty()) {
+            val tex = lightningTexture(lightning)
+            if (tex != 0) {
                 GLES30.glUniform1f(flashIntensityHandle, lightning.intensity)
                 val color = lightning.customColor ?: getLightningColor(lightning.selectedColorIndex)
                 GLES30.glUniform4fv(colorHandle, 1, color, 0)
@@ -1152,7 +1228,6 @@ class StormRenderer(
                 Matrix.multiplyMM(modelViewProjection, 0, projectionMatrix, 0, modelMatrix, 0)
                 GLES30.glUniformMatrix4fv(mvpMatrixHandle, 1, false, modelViewProjection, 0)
 
-                val tex = lightningTextures[lightning.selectedTextureIndex % lightningTextures.size]
                 if (tex != lastBoundTexture) {
                     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
                     lastBoundTexture = tex
@@ -1440,7 +1515,7 @@ class StormRenderer(
         imageLoader?.cancel()
         imageLoader = null
         deleteTextureArray(cloudTextures)
-        deleteTextureList(lightningTextures)
+        deleteTextureArray(lightningTextures)
 
         val singleTex = IntArray(1)
         if (noiseTexture != 0) {
@@ -1467,14 +1542,6 @@ class StormRenderer(
         windVertexBuffer = null
         windByteBuffer = null
         windCapacityBytes = 0
-    }
-
-    private fun deleteTextureList(textures: MutableList<Int>) {
-        if (textures.isNotEmpty()) {
-            val ids = textures.toIntArray()
-            GLES30.glDeleteTextures(ids.size, ids, 0)
-            textures.clear()
-        }
     }
 
     private fun deleteTextureArray(textures: IntArray) {

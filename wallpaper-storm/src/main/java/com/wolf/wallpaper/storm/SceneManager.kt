@@ -73,7 +73,7 @@ class SceneManager(
         private const val NUM_CLOUD_LAYERS = 5
 
         // Maximum cloud textures loaded in pool to optimize startup time and VRAM usage
-        const val MAX_CLOUD_TEXTURES = 16
+        const val MAX_CLOUD_TEXTURES = 12
 
         // Maximum lightning textures loaded in pool to optimize startup time and VRAM usage
         const val MAX_LIGHTNING_TEXTURES = 12
@@ -201,8 +201,16 @@ class SceneManager(
         viewWidth = width
         viewHeight = height
         aspectRatio = if (height > 0) width.toFloat() / height.toFloat() else 1.0f
-        
-        // Re-align objects to new aspect ratio coordinates
+        arrangeScene()
+    }
+
+    /** The wallpaper is seen again after a while: shows another sky, with other clouds in other places. */
+    fun onReturnToView() {
+        if (viewWidth > 0 && viewHeight > 0) arrangeScene()
+    }
+
+    // Spreads the clouds and the rain over the whole screen
+    private fun arrangeScene() {
         clouds.removeAll { it.isFadingOut || it.isLeaving }
         val textureCount = getCloudTextureCount()
         val count = clouds.size
@@ -212,6 +220,8 @@ class SceneManager(
             layerCounts[getCloudLayer(i, count, isFullCloud)]++
         }
         val currentLayerCounters = IntArray(NUM_CLOUD_LAYERS)
+        // Each layer starts somewhere else, or every sky would look alike
+        val layerShifts = FloatArray(NUM_CLOUD_LAYERS) { Random.nextFloat() * aspectRatio * 2f }
         for (i in 0 until count) {
             val layer = getCloudLayer(i, count, isFullCloud)
             val subIndex = currentLayerCounters[layer]++
@@ -219,7 +229,7 @@ class SceneManager(
             val slotWidth = (aspectRatio * 2f) / maxOf(1, cloudsInThisLayer)
             val slotCenter = -aspectRatio + slotWidth * (subIndex + 0.5f)
             val jitter = (Random.nextFloat() * 0.4f - 0.2f) * slotWidth
-            val startX = (slotCenter + jitter).coerceIn(-aspectRatio * 1.1f, aspectRatio * 1.1f)
+            val startX = (slotCenter + jitter + layerShifts[layer] + aspectRatio).mod(aspectRatio * 2f) - aspectRatio
             val verticalT = if (isFullCloud) {
                 if (count <= 1) 0.5f else (i + 0.5f) / count.toFloat()
             } else {
