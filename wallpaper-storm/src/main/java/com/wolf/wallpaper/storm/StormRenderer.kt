@@ -144,7 +144,8 @@ class StormRenderer(
     // Reusable lists to avoid allocating new lists every frame when partitioning rain drops
     private val cloudRainBuffer = mutableListOf<RainDrop>()
     private val edgeRainBuffer = mutableListOf<RainDrop>()
-    private val activeLightningsBuffer = mutableListOf<Lightning>()
+    private val edgeBoltsBuffer = mutableListOf<Lightning>()
+    private val cloudBoltsBuffer = mutableListOf<Lightning>()
 
     // Scratch matrices reused across per-object draw calls (clouds, lightning, background)
     private val scratchModelMatrix = FloatArray(16)
@@ -823,7 +824,7 @@ class StormRenderer(
         // Color only: the EGL surface has no depth buffer (nothing here depth-tests).
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
 
-        // Render layered elements in order: Fondo -> Gotas de Nube -> Rayos -> Nubes -> Gotas de Borde
+        // Render layered elements in order: Fondo -> Gotas de Nube -> Rayos del borde -> Nubes, cada una con sus rayos detras -> Gotas de Borde
         val allRain = sceneManager.getRainDrops()
         cloudRainBuffer.clear()
         edgeRainBuffer.clear()
@@ -841,9 +842,27 @@ class StormRenderer(
         }
         sceneManager.sortCloudsByDepth()
         drawClouds(sceneManager.getRoofClouds(), stormFlash)
-        drawClouds(sceneManager.getClouds(), stormFlash)
+        drawCloudsWithBolts(sceneManager.getClouds(), stormFlash)
         drawRain(edgeRainBuffer, sceneManager.getRainColorIndex(), stormFlash)
     }
+
+    // Each bolt goes right behind the cloud it comes out of, and in front of the ones further away
+    private fun drawCloudsWithBolts(clouds: List<StormCloud>, flash: LightningFlashAggregate) {
+        var drawn = 0
+        for (i in clouds.indices) {
+            cloudBoltsBuffer.clear()
+            for (lightning in sceneManager.lightnings) {
+                if (isBoltDrawn(lightning) && lightning.parentCloud === clouds[i]) cloudBoltsBuffer.add(lightning)
+            }
+            if (cloudBoltsBuffer.isEmpty()) continue
+            drawClouds(clouds.subList(drawn, i), flash)
+            drawBolts(cloudBoltsBuffer)
+            drawn = i
+        }
+        drawClouds(clouds.subList(drawn, clouds.size), flash)
+    }
+
+    private fun isBoltDrawn(lightning: Lightning): Boolean = lightning.isActive && !lightning.isInternalOnly
 
     private fun drawClouds(clouds: List<StormCloud>, globalLightningFlash: LightningFlashAggregate) {
         if (clouds.isEmpty()) return
@@ -1169,24 +1188,26 @@ class StormRenderer(
     private fun getRainColor(index: Int): FloatArray = rainColors.getOrElse(index) { rainColors[0] }
 
     private fun drawLightning(lightnings: List<Lightning>, flash: LightningFlashAggregate) {
-        activeLightningsBuffer.clear()
+        edgeBoltsBuffer.clear()
+        var hasBolts = false
         for (lightning in lightnings) {
-            if (lightning.isActive && !lightning.isInternalOnly) activeLightningsBuffer.add(lightning)
+            if (!isBoltDrawn(lightning)) continue
+            hasBolts = true
+            // The others are drawn with their cloud, unless it is already gone
+            if (lightning.parentCloud !in sceneManager.getClouds()) edgeBoltsBuffer.add(lightning)
         }
-        val activeLightnings = activeLightningsBuffer
-        if (activeLightnings.isEmpty()) return
+        if (!hasBolts) return
 
         GLES30.glUseProgram(lightningProgram)
         val mvpMatrixHandle = lightningMvpHandle
         val flashIntensityHandle = lightningFlashIntensityHandle
         val isTexturedHandle = lightningIsTexturedHandle
-        val textureHandle = lightningTextureHandle
         val colorHandle = lightningColorHandleCached
         val growthProgressHandle = lightningGrowthProgressHandle
 
         // 1. Draw a single combined full screen overlay flash.
         // `flash` is the same isActive && !isInternalOnly aggregate drawFrame() already
-        // computed over this exact list, so activeLightnings.size == flash.activeCount here.
+        // computed over this exact list.
         if (flash.activeCount > 0) {
             GLES30.glUniform1i(isTexturedHandle, 0)
             GLES30.glUniformMatrix4fv(mvpMatrixHandle, 1, false, identityMatrix, 0)
@@ -1207,8 +1228,21 @@ class StormRenderer(
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         }
 
-        // 2. Draw textured lightning bolt for each active lightning
-        GLES30.glUniform1i(isTexturedHandle, 1)
+        // 2. Draw the bolts that do not come out of a cloud
+        drawBolts(edgeBoltsBuffer)
+    }
+
+    private fun drawBolts(bolts: List<Lightning>) {
+        if (bolts.isEmpty()) return
+
+        GLES30.glUseProgram(lightningProgram)
+        val mvpMatrixHandle = lightningMvpHandle
+        val flashIntensityHandle = lightningFlashIntensityHandle
+        val textureHandle = lightningTextureHandle
+        val colorHandle = lightningColorHandleCached
+        val growthProgressHandle = lightningGrowthProgressHandle
+
+        GLES30.glUniform1i(lightningIsTexturedHandle, 1)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glUniform1i(textureHandle, 0)
 
@@ -1223,7 +1257,7 @@ class StormRenderer(
         GLES30.glEnableVertexAttribArray(1)
 
         var lastBoundTexture = -1
-        for (lightning in activeLightnings) {
+        for (lightning in bolts) {
             val tex = lightningTexture(lightning)
             if (tex != 0) {
                 GLES30.glUniform1f(flashIntensityHandle, lightning.intensity)

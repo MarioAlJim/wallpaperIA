@@ -276,9 +276,12 @@ class SceneManagerTest {
                 }
                 1 -> bolt.triggerAt(0f, 0f, screenAspect, aspects.size, 0, imageAspects = aspects)
                 else -> {
-                    cloud.z = 0.3f + 0.7f * (it / 300f)
+                    cloud.scale = 0.2f + 1.8f * (it / 300f)
                     bolt.triggerFromCloud(cloud, screenAspect, aspects.size, 0, imageAspects = aspects)
-                    assertTrue(bolt.scaleY <= Lightning.MAX_CLOUD_BOLT_LENGTH * cloud.z + 1e-4f)
+                    val shortest = cloud.scale * Lightning.HIDDEN_CLOUD_FRACTION + Lightning.MIN_VISIBLE_LENGTH
+                    val widest = 2f * screenAspect * Lightning.MAX_BOLT_WIDTH / aspects[bolt.selectedTextureIndex]
+                    assertTrue(bolt.scaleY <= maxOf(cloud.scale * Lightning.MAX_CLOUD_BOLT_RATIO, shortest) + 1e-4f)
+                    assertTrue(bolt.scaleY >= minOf(maxOf(cloud.scale * Lightning.MIN_CLOUD_BOLT_RATIO, shortest), widest) - 1e-4f)
                     assertTrue(bolt.scaleX <= 2f * screenAspect * Lightning.MAX_BOLT_WIDTH + 1e-4f)
                 }
             }
@@ -370,7 +373,8 @@ class SceneManagerTest {
         sceneManager.onSurfaceChanged(1080, 1920)
         repeat(300) { sceneManager.update(1f / 60f) }
 
-        fun falling() = sceneManager.getRainDrops().filter { !it.isWaiting && it.positionY in -1f..1f }
+        // On screen, sideways too: the wind takes some drops out past the edges
+        fun falling() = sceneManager.getRainDrops().filter { !it.isWaiting && it.positionY in -1f..1f && abs(it.positionX) <= 0.5625f }
 
         // Less rain: what is on screen finishes its fall, and then only the new amount is left
         val before = falling()
@@ -837,6 +841,7 @@ class SceneManagerTest {
         val sceneManager = SceneManager(mockContext, mockConfig)
         sceneManager.onSurfaceChanged(1080, 1920) // set aspect ratio = 1080 / 1920 = 0.5625
         val aspectRatio = 0.5625f
+        sceneManager.update(0.016f)
 
         // Queue a touch at the center: x = 540, y = 960 (corresponding to openglX = 0f, openglY = 0f)
         sceneManager.queueTouch(540f, 960f)
@@ -1315,9 +1320,9 @@ class SceneManagerTest {
     }
 
     @Test
-    fun boltsStartAtTheTopOrInsideACloud() {
+    fun boltsStartAtTheTopOrAtTheCenterOfTheirCloud() {
         val aspect = 1080f / 2400f
-        var fromSides = 0
+        var fromClouds = 0
         for (count in intArrayOf(1, 2, 5, 10)) {
             mockConfig.mockCloudDensity = count
             val scene = SceneManager(mockContext, mockConfig)
@@ -1330,19 +1335,25 @@ class SceneManagerTest {
                 scene.queueTouch((i * 97 % 1080).toFloat(), (i * 211 % 2400).toFloat())
                 val known = scene.lightnings.filter { it.isActive }.toSet()
                 scene.update(1f / 30f)
-                for (bolt in scene.lightnings.filter { it.isActive && it !in known && it.parentCloud == null }) {
+                for (bolt in scene.lightnings.filter { it.isActive && it !in known }) {
                     val top = bolt.positionY + bolt.scaleY * 0.5f
-                    if (abs(top - 1f) < 0.001f) continue
-                    fromSides++
-                    assertTrue("Bolt starts at ${bolt.positionX}, $top with no cloud", scene.getClouds().any {
-                        abs(it.positionX - bolt.positionX) <= it.halfWidth && abs(it.positionY - top) <= it.scale * 0.5f
-                    })
-                    assertTrue(abs(bolt.positionX) <= aspect)
+                    val cloud = bolt.parentCloud
+                    if (cloud == null) {
+                        assertEquals(1f, top, 0.001f)
+                        continue
+                    }
+                    fromClouds++
+                    assertTrue(cloud in scene.getClouds())
+                    // The cloud moves a little after the bolt is placed in the same frame
+                    assertEquals(cloud.positionX, bolt.positionX, 0.05f)
+                    assertEquals(cloud.positionY, top, 0.05f)
+                    assertTrue("Hidden by its cloud", bolt.scaleY > cloud.scale * Lightning.HIDDEN_CLOUD_FRACTION + 0.1f)
+                    assertTrue(abs(cloud.positionX) <= aspect + 0.05f)
                 }
                 repeat(20) { scene.update(1f / 30f) }
             }
         }
-        assertTrue("Some bolts must still come from the sides", fromSides > 20)
+        assertTrue("Only $fromClouds bolts came out of a cloud", fromClouds > 20)
     }
 
     @Test

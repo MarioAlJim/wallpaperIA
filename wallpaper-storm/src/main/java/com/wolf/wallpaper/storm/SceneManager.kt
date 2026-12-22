@@ -71,6 +71,11 @@ class SceneManager(
 
         private const val NUM_CLOUD_LAYERS = 5
 
+        // Bolts out of clouds
+        private const val SIDE_START = 0.3f // Fraction of half the screen, from the middle
+        private const val MIN_TOUCH_BOLT = 0.3f
+        private const val MAX_TOUCH_ANGLE = 40f
+
         // Maximum cloud textures loaded in pool to optimize startup time and VRAM usage
         const val MAX_CLOUD_TEXTURES = 12
 
@@ -475,23 +480,14 @@ class SceneManager(
                     
                     var selectedCloud: StormCloud? = null
                     if (useCloud) {
-                        var activeCount = 0
-                        for (c in clouds) {
-                            if (!c.isFadingOut) activeCount++
-                        }
-                        if (activeCount > 0) {
-                            val targetIndex = Random.nextInt(activeCount)
-                            var currentIndex = 0
-                            for (c in clouds) {
-                                if (!c.isFadingOut) {
-                                    if (currentIndex == targetIndex) {
-                                        selectedCloud = c
-                                        break
-                                    }
-                                    currentIndex++
-                                }
-                            }
-                        }
+                        selectedCloud = clouds.filter { isCenterOnScreen(it) }.randomOrNull()
+                            ?: clouds.filter { !it.isFadingOut }.randomOrNull()
+                    } else if (Random.nextInt(3) != 0) {
+                        // One in three comes from the top; the rest, from the clouds at the sides
+                        selectedCloud = clouds.filter {
+                            isCenterOnScreen(it) && it.positionY >= 0f &&
+                                abs(it.positionX + cloudShiftX(it)) > aspectRatio * SIDE_START
+                        }.randomOrNull()
                     }
                     
                     if (selectedCloud != null) {
@@ -512,7 +508,7 @@ class SceneManager(
                             configProvider.getLightningDuration(),
                             isInternalOnly = false,
                             imageAspects = lightningImageAspects,
-                            sideStartY = sideStartY()
+                            topOnly = targetCloudCount > 0
                         )
                     }
                 }
@@ -1030,19 +1026,15 @@ class SceneManager(
         nextLightningDelay = frequencyToDelay(lightningFrequency)
     }
 
-    // Without clouds, bolts come out of anywhere along the edge
-    private fun sideStartY(): ((Boolean) -> Float?)? = if (targetCloudCount > 0) ::cloudAtSide else null
+    private fun isCenterOnScreen(cloud: StormCloud): Boolean =
+        !cloud.isFadingOut && cloud.opacity >= CLOUD_VISIBLE_MIN_OPACITY &&
+            abs(cloud.positionX + cloudShiftX(cloud)) <= aspectRatio
 
-    /** Height of a cloud that covers the left (or right) edge of the screen. Null if there is none. */
-    private fun cloudAtSide(isLeft: Boolean): Float? {
-        val edge = if (isLeft) -aspectRatio else aspectRatio
-        return clouds.filter {
-            val drawnX = it.positionX + cloudShiftX(it)
-            val body = it.halfWidth * CLOUD_BODY_FRACTION
-            !it.isFadingOut && it.opacity >= CLOUD_VISIBLE_MIN_OPACITY && it.positionY >= 0f &&
-                abs(drawnX - edge) <= body && abs(drawnX - edge * 0.5f) <= body
-        }.randomOrNull()?.positionY
-    }
+    /** A cloud from whose center a bolt could reach the point, not too tilted and well in sight. */
+    private fun cloudAbove(x: Float, y: Float): StormCloud? = clouds.filter {
+        isCenterOnScreen(it) && it.positionY - y >= it.scale * Lightning.HIDDEN_CLOUD_FRACTION + MIN_TOUCH_BOLT &&
+            abs(Lightning.angleFrom(it, x - cloudShiftX(it), y)) <= MAX_TOUCH_ANGLE
+    }.randomOrNull()
 
     fun queueTouch(x: Float, y: Float) {
         pendingTouch = Pair(x, y)
@@ -1056,8 +1048,9 @@ class SceneManager(
         val inactiveLightning = lightnings.firstOrNull { !it.isActive }
         if (inactiveLightning != null) {
             val colorToUse = configProvider.getLightningColorIndex()
+            val cloud = if (Random.nextBoolean()) cloudAbove(openglX, openglY) else null
             inactiveLightning.triggerAt(
-                openglX,
+                if (cloud != null) openglX - cloudShiftX(cloud) else openglX,
                 openglY,
                 aspectRatio,
                 getLightningTextureCount(),
@@ -1065,7 +1058,8 @@ class SceneManager(
                 configProvider.getLightningDuration(),
                 isInternalOnly = false,
                 imageAspects = lightningImageAspects,
-                sideStartY = sideStartY()
+                topOnly = targetCloudCount > 0,
+                cloud = cloud
             )
         }
     }

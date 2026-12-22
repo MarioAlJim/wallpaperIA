@@ -89,7 +89,7 @@ class Lightning(
     override fun render() {
         // Coordinated by StormRenderer
     }
-    fun trigger(aspectRatio: Float, textureCount: Int, colorIndex: Int, durationPercentage: Int = 30, isInternalOnly: Boolean = false, imageAspects: FloatArray? = null, sideStartY: ((Boolean) -> Float?)? = null) {
+    fun trigger(aspectRatio: Float, textureCount: Int, colorIndex: Int, durationPercentage: Int = 30, isInternalOnly: Boolean = false, imageAspects: FloatArray? = null, topOnly: Boolean = false) {
         this.isInternalOnly = isInternalOnly
         isActive = true
         age = 0f
@@ -128,10 +128,7 @@ class Lightning(
         val startX: Float
         val startY: Float
         
-        var borderType = kotlin.random.Random.nextInt(3)
-        // From a side only where a cloud hides where it starts
-        val cloudY = if (borderType != 0) sideStartY?.invoke(borderType == 1) else null
-        if (sideStartY != null && cloudY == null) borderType = 0
+        val borderType = if (topOnly) 0 else kotlin.random.Random.nextInt(3)
         when (borderType) {
             0 -> { // Top border
                 startX = (kotlin.random.Random.nextFloat() * 2.0f - 1.0f) * aspectRatio
@@ -140,12 +137,12 @@ class Lightning(
             }
             1 -> { // Left border
                 startX = -aspectRatio
-                startY = cloudY ?: kotlin.random.Random.nextFloat() * 0.6f + 0.3f // upper part: 0.3 to 0.9
+                startY = kotlin.random.Random.nextFloat() * 0.6f + 0.3f // upper part: 0.3 to 0.9
                 rotationAngle = kotlin.random.Random.nextFloat() * 15f + 5f // +5 to +20 degrees (shoots down-right)
             }
             else -> { // Right border
                 startX = aspectRatio
-                startY = cloudY ?: kotlin.random.Random.nextFloat() * 0.6f + 0.3f // upper part: 0.3 to 0.9
+                startY = kotlin.random.Random.nextFloat() * 0.6f + 0.3f // upper part: 0.3 to 0.9
                 rotationAngle = -(kotlin.random.Random.nextFloat() * 15f + 5f) // -5 to -20 degrees (shoots down-left)
             }
         }
@@ -162,7 +159,8 @@ class Lightning(
         positionY = startY - scaleY * 0.5f
     }
 
-    fun triggerAt(touchX: Float, touchY: Float, aspectRatio: Float, textureCount: Int, colorIndex: Int, durationPercentage: Int = 30, isInternalOnly: Boolean = false, imageAspects: FloatArray? = null, sideStartY: ((Boolean) -> Float?)? = null) {
+    /** Bolt that reaches the point touched, out of the center of [cloud] or else of the edge. */
+    fun triggerAt(touchX: Float, touchY: Float, aspectRatio: Float, textureCount: Int, colorIndex: Int, durationPercentage: Int = 30, isInternalOnly: Boolean = false, imageAspects: FloatArray? = null, topOnly: Boolean = false, cloud: StormCloud? = null) {
         this.isInternalOnly = isInternalOnly
         isActive = true
         age = 0f
@@ -201,7 +199,18 @@ class Lightning(
         val minHeight = 2.0f * 0.30f // 30% of screen height (0.60f)
         val maxHeight = 2.0f * 1.50f // 150% of screen height (3.00f)
 
-        var borderType = if (touchY > 0.4f) {
+        if (cloud != null) {
+            parentCloud = cloud
+            z = cloud.z
+            rotationAngle = angleFrom(cloud, touchX, touchY)
+            scaleY = kotlin.math.hypot(touchX - cloud.positionX, touchY - cloud.positionY).coerceAtMost(maxHeight)
+            scaleX = scaleY * imageAspect(imageAspects)
+            positionX = cloud.positionX
+            positionY = cloud.positionY - scaleY * 0.5f
+            return
+        }
+
+        val borderType = if (topOnly || touchY > 0.4f) {
             0 // Top border only
         } else {
             val rand = kotlin.random.Random.nextInt(2)
@@ -213,15 +222,6 @@ class Lightning(
                 0
             }
         }
-
-        // From a side only if a cloud hides where it starts, and at an angle a bolt could have
-        val cloudY = if (borderType != 0) sideStartY?.invoke(borderType == 1) else null
-        val cloudAngle = if (cloudY != null) {
-            kotlin.math.atan2(touchX + (if (borderType == 1) aspectRatio else -aspectRatio), cloudY - touchY) / DEG_TO_RAD_F
-        } else {
-            0f
-        }
-        if (sideStartY != null && (cloudY == null || kotlin.math.abs(cloudAngle) > MAX_TOUCH_ANGLE)) borderType = 0
 
         val startX: Float
         val startY: Float
@@ -235,17 +235,17 @@ class Lightning(
                 startY = 1.0f
             }
             1 -> { // Left border
-                rotationAngle = if (cloudY != null) cloudAngle else kotlin.random.Random.nextFloat() * 15f + 10f // +10 to +25 degrees (shoots down-right)
+                rotationAngle = kotlin.random.Random.nextFloat() * 15f + 10f // +10 to +25 degrees (shoots down-right)
                 val rad = rotationAngle * DEG_TO_RAD_F
                 scaleY = ((touchX + aspectRatio) / kotlin.math.sin(rad)).coerceIn(minHeight, maxHeight)
-                startY = cloudY ?: (touchY + scaleY * kotlin.math.cos(rad)).coerceIn(0.3f, 1.0f)
+                startY = (touchY + scaleY * kotlin.math.cos(rad)).coerceIn(0.3f, 1.0f)
                 startX = -aspectRatio
             }
             else -> { // Right border
-                rotationAngle = if (cloudY != null) cloudAngle else -(kotlin.random.Random.nextFloat() * 15f + 10f) // -10 to -25 degrees (shoots down-left)
+                rotationAngle = -(kotlin.random.Random.nextFloat() * 15f + 10f) // -10 to -25 degrees (shoots down-left)
                 val rad = rotationAngle * DEG_TO_RAD_F
                 scaleY = ((touchX - aspectRatio) / kotlin.math.sin(rad)).coerceIn(minHeight, maxHeight)
-                startY = cloudY ?: (touchY + scaleY * kotlin.math.cos(rad)).coerceIn(0.3f, 1.0f)
+                startY = (touchY + scaleY * kotlin.math.cos(rad)).coerceIn(0.3f, 1.0f)
                 startX = aspectRatio
             }
         }
@@ -306,16 +306,19 @@ class Lightning(
         parentCloud = cloud
         z = cloud.z
         
-        // Center with slight random offset under the cloud
-        val cloudWidth = cloud.scale * 2.4f
-        relativeOffsetX = (kotlin.random.Random.nextFloat() * 2.0f - 1.0f) * (cloudWidth * 0.25f)
-        relativeOffsetY = -cloud.scale * 0.1f // spawn slightly below the center
+        relativeOffsetX = 0f
+        relativeOffsetY = 0f
+        positionX = cloud.positionX
+        positionY = cloud.positionY
         
-        positionX = cloud.positionX + relativeOffsetX
-        positionY = cloud.positionY + relativeOffsetY
-        
-        // Shorter the further away the cloud is
-        setSize(MIN_CLOUD_BOLT_LENGTH * z, MAX_CLOUD_BOLT_LENGTH * z, aspectRatio, imageAspects)
+        // In proportion to the cloud as it is now, but always long enough to come out from behind it
+        val shortest = cloud.scale * HIDDEN_CLOUD_FRACTION + MIN_VISIBLE_LENGTH
+        setSize(
+            maxOf(cloud.scale * MIN_CLOUD_BOLT_RATIO, shortest),
+            maxOf(cloud.scale * MAX_CLOUD_BOLT_RATIO, shortest),
+            aspectRatio,
+            imageAspects
+        )
 
         rotationAngle = kotlin.random.Random.nextFloat() * 20f - 10f // -10 to +10 degrees
         
@@ -342,9 +345,12 @@ class Lightning(
         // Lengths in units of half the screen height
         private const val MIN_EDGE_BOLT_LENGTH = 0.6f
         const val MAX_EDGE_BOLT_LENGTH = 1.7f
-        private const val MIN_CLOUD_BOLT_LENGTH = 0.6f
-        const val MAX_CLOUD_BOLT_LENGTH = 1.3f
-        private const val MAX_TOUCH_ANGLE = 40f
+
+        // Bolts out of a cloud, compared to the height of the cloud
+        const val MIN_CLOUD_BOLT_RATIO = 0.8f
+        const val MAX_CLOUD_BOLT_RATIO = 1.2f
+        const val MIN_VISIBLE_LENGTH = 0.25f
+        const val HIDDEN_CLOUD_FRACTION = 0.35f // Of the height of the cloud, from its center down
         const val MAX_BOLT_WIDTH = 0.8f // Of the screen width
 
         private const val DEG_TO_RAD_F = (Math.PI / 180.0).toFloat()
@@ -357,6 +363,10 @@ class Lightning(
         private const val CLOSING_FRACTION = 0.2f
 
         private var lastTextureIndex = -1
+
+        /** Tilt, in degrees, of a bolt that goes from the center of [cloud] to a point. */
+        fun angleFrom(cloud: StormCloud, x: Float, y: Float): Float =
+            kotlin.math.atan2(x - cloud.positionX, cloud.positionY - y) / DEG_TO_RAD_F
 
         /** Random image, never the same one twice in a row. */
         @Synchronized
