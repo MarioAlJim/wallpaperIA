@@ -43,6 +43,15 @@
             </gradient>
         </aapt:attr>
     </path>
+    <path android:pathData="M42,37 A14,14 0 1,1 70,37 A14,14 0 1,1 42,37 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="23" android:endX="54" android:endY="55">
+                <item android:offset="0.0" android:color="#FFFFFF" />
+                <item android:offset="0.55" android:color="#E9EDF2" />
+                <item android:offset="1.0" android:color="#B8C2CE" />
+            </gradient>
+        </aapt:attr>
+    </path>
     <path android:pathData="M58,45 A10,10 0 1,1 78,45 A10,10 0 1,1 58,45 Z">
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear" android:startX="54" android:startY="23" android:endX="54" android:endY="55">
