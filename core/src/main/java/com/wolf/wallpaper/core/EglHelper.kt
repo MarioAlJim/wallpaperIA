@@ -13,6 +13,9 @@ class EglHelper {
     private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
     private var eglConfig: EGLConfig? = null
 
+    val hasSurface: Boolean
+        get() = eglSurface != EGL14.EGL_NO_SURFACE
+
     fun initEgl() {
         eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
         if (eglDisplay == EGL14.EGL_NO_DISPLAY) {

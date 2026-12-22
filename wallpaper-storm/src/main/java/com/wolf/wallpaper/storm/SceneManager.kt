@@ -97,6 +97,9 @@ class SceneManager(
 
     /** Width / height of each loaded bolt image, set by the renderer. */
     var lightningImageAspects: FloatArray? = null
+
+    /** False while the bolt images are still loading: no bolt is triggered until they can be drawn. */
+    var lightningReady = true
     
     private var cloudDensity = -1
     private var rainIntensity = -1
@@ -243,7 +246,7 @@ class SceneManager(
 
     fun update(deltaTime: Float) {
         val touch = pendingTouch
-        if (touch != null) {
+        if (touch != null && lightningReady) {
             pendingTouch = null
             if (configProvider.isInteractiveLightningEnabled()) {
                 triggerInteractiveLightning(touch.first, touch.second)
@@ -427,7 +430,7 @@ class SceneManager(
             }
         }
 
-        if (lightningFrequency > 0) {
+        if (lightningFrequency > 0 && lightningReady) {
             timeSinceLastLightning += deltaTime
             if (timeSinceLastLightning >= nextLightningDelay) {
                 val inactiveLightning = lightnings.firstOrNull { !it.isActive }

@@ -105,6 +105,29 @@ object GLRenderUtils {
         }
     }
 
+    /**
+     * Decodes an asset, downsampled so its largest dimension does not exceed [maxSize]. Needs no
+     * GL context, so it can run on any thread. Null if it could not be read.
+     */
+    fun decodeAsset(context: Context, assetPath: String, maxSize: Int): Bitmap? {
+        val decode = { opts: BitmapFactory.Options ->
+            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it, null, opts) }
+        }
+        return decodeAndScaleBitmap(decodeBounds = { decode(it) }, decodeBitmap = { decode(it) }, maxSize = maxSize)
+    }
+
+    /** Uploads [bitmap] as a mipmapped texture and recycles it. Returns 0 on failure. */
+    fun uploadTexture(bitmap: Bitmap): Int {
+        val textureIds = IntArray(1)
+        GLES30.glGenTextures(1, textureIds, 0)
+        if (textureIds[0] == 0) {
+            bitmap.recycle()
+            return 0
+        }
+        bindBackgroundTexture(textureIds[0], bitmap)
+        return textureIds[0]
+    }
+
     // Background assets are typically much larger than any phone screen; capping and
     // mipmapping them avoids excess VRAM/bandwidth use and shimmering/aliasing when
     // scaled to fit different aspect ratios.

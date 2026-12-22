@@ -104,14 +104,14 @@ class GLRenderThread(
                 if (surf != null && surf.isValid) {
                     try {
                         eglHelper.createSurface(surfaceHolder)
-                        renderer.onSurfaceCreated()
-                        rendererInitialized = true
                     } catch (e: RuntimeException) {
                         Log.w(TAG, "Deferred surface creation on start", e)
                         eglHelper.destroySurface()
                     }
                 }
             }
+
+            if (eglHelper.hasSurface) rendererInitialized = initRenderer()
 
             var lastTime = System.nanoTime()
             // Last values actually delivered to the renderer: lets the loop skip
@@ -141,10 +141,6 @@ class GLRenderThread(
                         if (running && visible && resumedSurf != null && resumedSurf.isValid) {
                             try {
                                 eglHelper.createSurface(surfaceHolder)
-                                if (!rendererInitialized) {
-                                    renderer.onSurfaceCreated()
-                                    rendererInitialized = true
-                                }
                                 surfaceChanged = true
                             } catch (e: RuntimeException) {
                                 Log.w(TAG, "Error creating surface on resume", e)
@@ -155,6 +151,7 @@ class GLRenderThread(
                 }
 
                 if (!running) break
+                if (!rendererInitialized && eglHelper.hasSurface) rendererInitialized = initRenderer()
                 if (!rendererInitialized) {
                     // Surface became valid but creation failed: wait for the next signal
                     // instead of drawing without a context.
@@ -299,6 +296,17 @@ class GLRenderThread(
             eglHelper.destroySurface()
             eglHelper.destroyEgl()
         }
+    }
+
+    // Loading shaders and images takes a while: it runs without holding [lock], so the UI thread
+    // never has to wait for it to deliver a touch, a size or a visibility change.
+    private fun initRenderer(): Boolean = try {
+        renderer.onSurfaceCreated()
+        true
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Deferred renderer creation", e)
+        synchronized(lock) { eglHelper.destroySurface() }
+        false
     }
 
     private companion object {

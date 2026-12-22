@@ -283,6 +283,22 @@ class SceneManagerTest {
     }
 
     @Test
+    fun testNoBoltsUntilTheirImagesAreReady() {
+        mockConfig.mockLightningFrequency = 100
+        val sceneManager = SceneManager(mockContext, mockConfig)
+        sceneManager.onSurfaceChanged(1080, 1920)
+        sceneManager.lightningReady = false
+        sceneManager.queueTouch(540f, 960f)
+        repeat(120) { sceneManager.update(1f / 60f) }
+        assertTrue(sceneManager.lightnings.none { it.isActive })
+
+        // The touch was kept and strikes as soon as they are ready
+        sceneManager.lightningReady = true
+        sceneManager.update(1f / 60f)
+        assertTrue(sceneManager.lightnings.any { it.isActive })
+    }
+
+    @Test
     fun testLightningDurationMapping() {
         val sceneManager = SceneManager(mockContext, mockConfig)
         
