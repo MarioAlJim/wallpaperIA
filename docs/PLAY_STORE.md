@@ -115,8 +115,8 @@ No ads, no accounts, no internet access and no data collection. Your photo never
 
 | Recurso | Requisito | Estado |
 |---|---|---|
-| Ícono | 512×512 PNG, 32 bits | Exportar desde `mipmap-anydpi-v26/ic_launcher` (Android Studio → Image Asset) |
-| Gráfico de funciones | 1024×500 PNG/JPG | Pendiente |
+| Ícono | 512×512 PNG, 32 bits | `docs/store/play_store_icon_512.png` |
+| Gráfico de funciones | 1024×500 PNG/JPG | `docs/store/play_store_feature_1024x500_es.png` (ficha en español) y `..._en.png` (ficha en inglés) |
 | Capturas de teléfono | Mín. 2 (recomendado 4–8), 16:9 o 9:16, lado corto ≥ 1080 px para destacarse | Pendiente: pantalla de inicio con tormenta, rayo, modo solo nubes, ajustes |
 | Video (opcional) | URL de YouTube | Muy recomendable para un fondo animado |
 
@@ -152,3 +152,15 @@ No ads, no accounts, no internet access and no data collection. Your photo never
 - [x] Ícono adaptable con capa monocroma (íconos temáticos de Android 13+)
 - [x] Nombre localizado ES/EN
 - [x] Salidas de release excluidas de git
+
+## 7. Regenerar los gráficos
+
+El ícono y los banners se dibujan con PowerShell (System.Drawing) usando la misma geometría que `res/drawable/ic_launcher_*.xml`:
+
+```powershell
+.\tools\store\render_icon.ps1 -Out docs\store\play_store_icon_512.png -Size 512
+.\tools\store\render_banner.ps1 -Out docs\store\play_store_feature_1024x500_es.png -Title 'Fondo Animado de Tormenta' -Tagline 'Lluvia, rayos y nubes en vivo' -Background wallpaper-storm\src\main\assets\background\background.jpg -IconPng docs\store\play_store_icon_512.png
+.\tools\store\render_banner.ps1 -Out docs\store\play_store_feature_1024x500_en.png -Title 'Storm Live Wallpaper' -Tagline 'Live rain, lightning and clouds' -Background wallpaper-storm\src\main\assets\background\background.jpg -IconPng docs\store\play_store_icon_512.png
+```
+
+Si cambias el ícono vectorial, actualiza también las coordenadas en `render_icon.ps1`.
