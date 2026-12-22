@@ -106,6 +106,17 @@
                     android:padding="16dp"
                     android:visibility="gone">
 
+                    <TextView
+                        android:id="@+id/tvLockedClouds"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:text="@string/storm_variable_locked"
+                        android:textColor="@color/settings_accent_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
                     <!-- Cloud Density -->
                     <RelativeLayout
                         android:layout_width="match_parent"
@@ -153,7 +164,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_controla_la_cantidad_de_nubes_visib"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginBottom="16dp" />
 
@@ -192,7 +203,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_modifica_la_velocidad_y_el_ngulo_de"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginBottom="16dp" />
 
@@ -228,10 +239,21 @@
                     </HorizontalScrollView>
 
                     <TextView
+                        android:id="@+id/tvWindDirectionLocked"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:text="@string/storm_wind_direction_locked"
+                        android:textColor="@color/settings_accent_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_establece_la_direccin_en_la_que_sop"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginBottom="16dp" />
 
@@ -285,7 +307,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/storm_muestra_lneas_horizontales_ocasiona"
-                                android:textColor="@color/settings_text_tertiary"
+                                android:textColor="@color/settings_text_secondary"
                                 android:textSize="12sp"
                                 android:layout_marginTop="2dp" />
                         </LinearLayout>
@@ -356,7 +378,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/storm_ajusta_la_cantidad_y_frecuencia_de"
-                            android:textColor="@color/settings_text_tertiary"
+                            android:textColor="@color/settings_text_secondary"
                             android:textSize="12sp"
                             android:layout_marginTop="4dp" />
                     </LinearLayout>
@@ -409,7 +431,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_ajusta_la_velocidad_del_efecto_de_r"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginTop="4dp" />
 
@@ -518,6 +540,17 @@
                     android:padding="16dp"
                     android:visibility="gone">
 
+                    <TextView
+                        android:id="@+id/tvLockedRain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:text="@string/storm_variable_locked"
+                        android:textColor="@color/settings_accent_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
                     <!-- Rain Intensity (Spinner) -->
                     <TextView
                         android:layout_width="match_parent"
@@ -553,7 +586,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_controla_la_cantidad_de_gotas_simul"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginBottom="16dp" />
 
@@ -592,7 +625,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_ajusta_qu_tan_rpido_caen_las_gotas"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginBottom="16dp" />
 
@@ -639,7 +672,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/storm_elige_la_tonalidad_cromtica_de_las"
-                                    android:textColor="@color/settings_text_tertiary"
+                                    android:textColor="@color/settings_text_secondary"
                                     android:textSize="12sp"
                                     android:layout_marginTop="2dp" />
                             </LinearLayout>
@@ -723,7 +756,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_elige_si_las_gotas_de_lluvia_se_ori"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp" />
 
                     <!-- Divider -->
@@ -783,7 +816,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/storm_habilita_el_efecto_de_gotas_de_agua"
-                                android:textColor="@color/settings_text_tertiary"
+                                android:textColor="@color/settings_text_secondary"
                                 android:textSize="12sp"
                                 android:layout_marginTop="2dp" />
                         </LinearLayout>
@@ -854,7 +887,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/storm_ajusta_el_dimetro_del_efecto_lente"
-                            android:textColor="@color/settings_text_tertiary"
+                            android:textColor="@color/settings_text_secondary"
                             android:textSize="12sp"
                             android:layout_marginTop="4dp" />
                     </LinearLayout>
@@ -964,6 +997,17 @@
                     android:padding="16dp"
                     android:visibility="gone">
 
+                    <TextView
+                        android:id="@+id/tvLockedLightning"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:text="@string/storm_variable_locked"
+                        android:textColor="@color/settings_accent_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
                     <!-- Lightning Frequency -->
                     <RelativeLayout
                         android:layout_width="match_parent"
@@ -1011,7 +1055,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_define_la_frecuencia_con_la_que_apa"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginTop="4dp"
                         android:layout_marginBottom="16dp" />
@@ -1059,7 +1103,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/storm_configura_el_tono_cromtico_de_los_d"
-                                    android:textColor="@color/settings_text_tertiary"
+                                    android:textColor="@color/settings_text_secondary"
                                     android:textSize="12sp"
                                     android:layout_marginTop="2dp" />
                             </LinearLayout>
@@ -1143,7 +1187,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_elige_si_los_rayos_se_originan_en_l"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginBottom="16dp" />
 
@@ -1194,7 +1238,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_ajusta_el_tiempo_de_permanencia_de"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginTop="4dp" />
 
@@ -1246,7 +1290,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_define_la_frecuencia_con_la_que_ocu"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginTop="4dp"
                         android:layout_marginBottom="16dp" />
@@ -1294,7 +1338,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/storm_configura_el_tono_cromtico_de_los_d_1"
-                                    android:textColor="@color/settings_text_tertiary"
+                                    android:textColor="@color/settings_text_secondary"
                                     android:textSize="12sp"
                                     android:layout_marginTop="2dp" />
                             </LinearLayout>
@@ -1406,7 +1450,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_activa_o_desactiva_los_destellos_y"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginBottom="16dp" />
 
@@ -1474,7 +1518,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_activa_o_desactiva_los_destellos_y_1"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginBottom="16dp" />
 
@@ -1542,7 +1586,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_permite_invocar_rayos_al_tocar_la_p"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp"
                         android:layout_marginBottom="16dp" />
 
@@ -1689,10 +1733,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="12dp"
                         android:text="@string/storm_seleccionar_imagen_de_la_galera"
-                        android:textColor="@color/white"
+                        android:textAllCaps="false"
+                        android:letterSpacing="0"
+                        android:textColor="@color/settings_on_accent"
+                        app:iconTint="@color/settings_on_accent"
                         android:textSize="14sp"
                         android:textStyle="bold"
-                        android:backgroundTint="@color/accent_storm"
+                        android:backgroundTint="@color/settings_accent_button"
                         app:cornerRadius="8dp"
                         app:icon="@drawable/ic_background"
                         app:iconGravity="textStart"
@@ -1714,7 +1761,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_elige_si_se_muestra_la_imagen_de_fo"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp" />
 
                 </LinearLayout>
@@ -1855,7 +1902,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/storm_frecuencia_descripcion"
-                        android:textColor="@color/settings_text_tertiary"
+                        android:textColor="@color/settings_text_secondary"
                         android:textSize="12sp" />
 
                 </LinearLayout>

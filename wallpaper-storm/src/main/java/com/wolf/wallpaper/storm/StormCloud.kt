@@ -3,6 +3,7 @@ package com.wolf.wallpaper.storm
 import kotlin.random.Random
 import kotlin.math.sin
 import kotlin.math.abs
+import com.wolf.wallpaper.core.CustomColor
 import com.wolf.wallpaper.core.StormObject
 
 class StormCloud(
@@ -185,6 +186,8 @@ class StormCloud(
                         flashColor[0] = if (max > 0f) r / max else 1.0f
                         flashColor[1] = if (max > 0f) g / max else 1.0f
                         flashColor[2] = if (max > 0f) b / max else 1.0f
+                    } else if (CustomColor.isCustom(flashColorIndex)) {
+                        CustomColor.toFloats(flashColorIndex, flashColor)
                     } else {
                         val c = FLASH_COLORS.getOrElse(flashColorIndex) { FLASH_COLORS[0] }
                         flashColor[0] = c[0]

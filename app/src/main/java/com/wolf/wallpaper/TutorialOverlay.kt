@@ -140,14 +140,14 @@ class TutorialOverlay(private val activity: Activity) {
         val next = TextView(ctx).apply {
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(ContextCompat.getColor(ctx, R.color.white))
+            setTextColor(ContextCompat.getColor(ctx, R.color.settings_on_accent))
             setPadding(dp(18), dp(9), dp(18), dp(9))
             isClickable = true
             isFocusable = true
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dpF(20)
-                setColor(ContextCompat.getColor(ctx, R.color.settings_accent))
+                setColor(ContextCompat.getColor(ctx, R.color.settings_accent_button))
             }
             setOnClickListener { goToNextStep() }
         }

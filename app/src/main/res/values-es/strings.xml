@@ -1,0 +1,307 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storm_bg_brightness_title">Brillo general</string>
+    <string name="storm_bg_brightness_desc">Hace la escena más clara o más oscura. Los relámpagos la iluminan por un momento.</string>
+    <string-array name="bg_brightness_options">
+        <item>Muy oscuro</item>
+        <item>Oscuro</item>
+        <item>Normal</item>
+    </string-array>
+    <string name="storm_phase_duration_title">Duración de los ciclos</string>
+    <string name="storm_phase_duration_desc">Cuánto dura cada etapa de la tormenta: tranquila, media y fuerte.</string>
+    <string-array name="storm_phase_duration_options">
+        <item>Corta</item>
+        <item>Media</item>
+        <item>Larga</item>
+    </string-array>
+    <string name="act_auto">Auto</string>
+    <string name="act_claro">Claro</string>
+    <string name="act_oscuro">Oscuro</string>
+    <string name="app_name">Fondo Animado de Tormenta</string>
+    <string name="lightning_color_label">Color de los rayos</string>
+    <string name="lightning_duration_label">Duración de los rayos</string>
+    <string name="lightning_frequency_label">Frecuencia de los rayos</string>
+    <string name="rain_color_label">Color de la lluvia</string>
+    <string name="rain_intensity_label">Cantidad de lluvia</string>
+    <string name="rain_speed_label">Velocidad de la lluvia</string>
+    <string name="settings_title">Ajustes del fondo animado</string>
+    <string name="settings_title_storm">Ajustes de la tormenta</string>
+    <string name="storm_5_nubes">5 nubes</string>
+    <string name="storm_activa_o_desactiva_los_destellos_y">Las nubes se iluminan por dentro de vez en cuando.</string>
+    <string name="storm_activa_o_desactiva_los_destellos_y_1">Toda la pantalla se ilumina cuando cae un rayo.</string>
+    <string name="storm_ajusta_el_dimetro_del_efecto_lente">Qué tan grandes son las gotas que quedan sobre el cristal.</string>
+    <string name="storm_ajusta_el_tiempo_de_permanencia_de">Cuánto tiempo se ven los rayos y los destellos en las nubes.</string>
+    <string name="storm_ajusta_la_cantidad_y_frecuencia_de">Cuántas líneas de viento aparecen.</string>
+    <string name="storm_ajusta_la_velocidad_del_efecto_de_r">Qué tan rápido las nubes crecen, se encogen y se desvanecen. \"Estático\" las deja quietas.</string>
+    <string name="storm_ajusta_qu_tan_rpido_caen_las_gotas">Qué tan rápido caen las gotas.</string>
+    <string name="storm_cantidad_de_nubes">Cantidad de nubes</string>
+    <string name="storm_cargando">Cargando...</string>
+    <string name="storm_color_de_destellos_en_nubes">Color de los destellos en las nubes</string>
+    <string name="storm_configura_el_tono_cromtico_de_los_d">Elige el color de los rayos y de su luz.</string>
+    <string name="storm_configura_el_tono_cromtico_de_los_d_1">Elige el color de la luz dentro de las nubes.</string>
+    <string name="storm_controla_la_cantidad_de_gotas_simul">Cuántas gotas caen a la vez.</string>
+    <string name="storm_controla_la_cantidad_de_nubes_visib">Cuántas nubes se ven a la vez.</string>
+    <string name="storm_define_la_frecuencia_con_la_que_apa">Cada cuánto caen rayos.</string>
+    <string name="storm_define_la_frecuencia_con_la_que_ocu">Cada cuánto se iluminan las nubes por dentro. No depende de los rayos.</string>
+    <string name="storm_destellos_de_los_rayos">Destellos de los rayos</string>
+    <string name="storm_destellos_en_las_nubes">Destellos en las nubes</string>
+    <string name="storm_direccin_del_viento_lluvianubes">Dirección del viento</string>
+    <string name="storm_elige_la_tonalidad_cromtica_de_las">Elige el color de las gotas de lluvia.</string>
+    <string name="storm_elige_si_las_gotas_de_lluvia_se_ori">Desde dónde cae la lluvia: el borde de arriba, las nubes o ambos.</string>
+    <string name="storm_elige_si_los_rayos_se_originan_en_l">Desde dónde salen los rayos: los bordes de la pantalla, las nubes o ambos.</string>
+    <string name="storm_elige_si_se_muestra_la_imagen_de_fo">Elige lo que se ve detrás de la tormenta: solo nubes, un paisaje o una foto tuya.</string>
+    <string name="storm_establece_la_direccin_en_la_que_sop">Hacia dónde empuja el viento a la lluvia y a las nubes.</string>
+    <string name="storm_fondo">Fondo</string>
+    <string name="storm_frecuencia_de_destellos_en_nubes">Frecuencia de los destellos en las nubes</string>
+    <string name="storm_gotas_en_pantalla">Gotas en la pantalla</string>
+    <string name="storm_habilita_el_efecto_de_gotas_de_agua">Las gotas chocan con la pantalla y resbalan, como en una ventana.</string>
+    <string name="storm_intensidad_de_lneas_de_viento">Cantidad de líneas de viento</string>
+    <string name="storm_lluvia">Lluvia</string>
+    <string name="storm_lneas_de_viento">Líneas de viento</string>
+    <string name="storm_modifica_la_velocidad_y_el_ngulo_de">Qué tan rápido se mueven las nubes y cuánto se inclina la lluvia.</string>
+    <string name="storm_modo_de_fondo">Imagen de fondo</string>
+    <string name="storm_muestra_lneas_horizontales_ocasiona">A veces pasan líneas que siguen al viento.</string>
+    <string name="storm_no_se_ha_seleccionado_ninguna_image">No has elegido ninguna imagen</string>
+    <string name="storm_nubes_y_viento">Nubes y viento</string>
+    <string name="storm_origen_de_la_lluvia">Origen de la lluvia</string>
+    <string name="storm_origen_de_los_rayos">Origen de los rayos</string>
+    <string name="storm_permite_invocar_rayos_al_tocar_la_p">Toca la pantalla y caerá un rayo cerca de tu dedo.</string>
+    <string name="storm_rayos_interactivos_tctil">Rayos al tocar</string>
+    <string name="storm_rayos_y_tormenta">Rayos y tormenta</string>
+    <string name="storm_respiracin_y_opacidad">Movimiento de las nubes</string>
+    <string name="storm_seleccionar_imagen_de_la_galera">Elegir una imagen de la galería</string>
+    <string name="storm_tamao_de_las_gotas_en_pantalla">Tamaño de las gotas en la pantalla</string>
+    <string name="help_button_description">Ayuda sobre estos ajustes</string>
+    <string name="storm_help_dialog_title">Guía de la tormenta</string>
+    <string name="summary_active_cycle">Automático</string>
+    <string name="summary_active_with_val">Activo (%1$s)</string>
+    <string name="summary_background_format">"Fondo: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt;"</string>
+    <string name="storm_rendimiento">Rendimiento</string>
+    <string name="storm_frecuencia_de_actualizacion">Fluidez</string>
+    <string name="storm_frecuencia_descripcion">\"Fluido\" mueve la tormenta con más suavidad. \"Ahorro\" gasta menos batería. Si el teléfono está en ahorro de batería, el fondo cambia solo a \"Ahorro\".</string>
+    <string name="storm_ahorro_bateria_activo">Ahorro de batería activo: el fondo se mueve con menos fluidez para gastar menos.</string>
+    <string name="summary_performance_format">"Fluidez: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt;"</string>
+    <string name="summary_fps_power_save">Ahorro (ahorro de batería activo)</string>
+    <string-array name="frame_rate_options">
+        <item>Fluido</item>
+        <item>Ahorro</item>
+    </string-array>
+    <string name="summary_cloud_clear">Despejado</string>
+    <string name="summary_cloud_cloudy">Nublado</string>
+    <string name="summary_cloud_few">Pocas nubes</string>
+    <string name="summary_cloud_n_clouds">%1$d nubes</string>
+    <string name="summary_cloud_one_cloud">1 nube</string>
+    <string name="summary_cloud_overcast">Cielo cubierto</string>
+    <string name="summary_cloud_very_cloudy">Muy nublado</string>
+    <string name="summary_clouds_wind_format">"Nubes: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Viento: &lt;font color='%1$s'&gt;%3$s (%4$s)&lt;/font&gt;"</string>
+    <string name="summary_inactive">Inactivo</string>
+    <string name="summary_lightning_format">"Frecuencia: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Destellos: &lt;font color='%1$s'&gt;%3$s&lt;/font&gt;"</string>
+    <string name="summary_rain_drizzle">Llovizna</string>
+    <string name="summary_rain_format">"Cantidad: &lt;font color='%1$s'&gt;%2$s&lt;/font&gt; • Velocidad: &lt;font color='%1$s'&gt;%3$s&lt;/font&gt; • Color: &lt;font color='%1$s'&gt;%4$s&lt;/font&gt;"</string>
+    <string name="summary_rain_heavy">Lluvia fuerte</string>
+    <string name="summary_rain_medium">Lluvia media</string>
+    <string name="summary_rain_none">Sin lluvia</string>
+    <string name="summary_rain_torrential">Torrencial</string>
+    <string name="summary_wind_calm">Calma</string>
+    <string name="summary_wind_fast">Rápido</string>
+    <string name="summary_wind_left">Izquierda</string>
+    <string name="summary_wind_medium">Medio</string>
+    <string name="summary_wind_none">Sin viento</string>
+    <string name="summary_wind_right">Derecha</string>
+    <string name="summary_wind_slow">Lento</string>
+    <string name="summary_wind_very_fast">Muy rápido</string>
+    <string name="wallpaper_description">Tormenta interactiva con nubes, lluvia y rayos en movimiento.</string>
+    <string name="wallpaper_label">Fondo Animado de Tormenta</string>
+    <string name="wind_intensity_label">Fuerza del viento</string>
+
+    <string-array name="background_modes">
+        <item>Solo nubes</item>
+        <item>Montaña</item>
+        <item>Valle</item>
+        <item>Bosque</item>
+        <item>Pico rocoso</item>
+        <item>Lago con niebla</item>
+        <item>Picos y pinos</item>
+        <item>Acantilado</item>
+        <item>Imagen de la galería</item>
+    </string-array>
+    <string-array name="cloud_dynamics_options">
+        <item>Estático</item>
+        <item>Lento</item>
+        <item>Normal</item>
+        <item>Rápido</item>
+        <item>Extremo</item>
+    </string-array>
+    <string-array name="cloud_options">
+        <item>0 nubes</item>
+        <item>1 nube</item>
+        <item>2 nubes</item>
+        <item>4 nubes</item>
+        <item>6 nubes</item>
+        <item>8 nubes</item>
+        <item>10 nubes</item>
+    </string-array>
+    <string-array name="droplets_size_options">
+        <item>Diminutas</item>
+        <item>Finas</item>
+        <item>Medianas</item>
+        <item>Grandes</item>
+        <item>Gigantes</item>
+    </string-array>
+    <string-array name="frequency_options">
+        <item>Muy raro</item>
+        <item>Raro</item>
+        <item>Medio</item>
+        <item>Frecuente</item>
+        <item>Muy frecuente</item>
+    </string-array>
+    <string-array name="lightning_colors">
+        <item>Blanco</item>
+        <item>Azul</item>
+        <item>Amarillo</item>
+        <item>Rojo</item>
+        <item>Verde</item>
+        <item>Morado</item>
+        <item>Aleatorio</item>
+    </string-array>
+    <string-array name="lightning_duration_options">
+        <item>Instantáneo</item>
+        <item>Muy corto</item>
+        <item>Normal</item>
+        <item>Prolongado</item>
+        <item>Persistente</item>
+    </string-array>
+    <string-array name="lightning_spawn_modes">
+        <item>Bordes de la pantalla</item>
+        <item>Desde las nubes</item>
+        <item>Ambos</item>
+    </string-array>
+    <string-array name="rain_colors">
+        <item>Azul</item>
+        <item>Blanco</item>
+        <item>Rojo</item>
+        <item>Verde</item>
+        <item>Amarillo</item>
+        <item>Morado</item>
+    </string-array>
+    <string-array name="rain_intensities">
+        <item>Nada</item>
+        <item>Pocas</item>
+        <item>Media</item>
+        <item>Alta</item>
+        <item>Muy alta</item>
+    </string-array>
+    <string-array name="rain_spawn_modes">
+        <item>Borde de arriba</item>
+        <item>Debajo de las nubes</item>
+        <item>Ambos</item>
+    </string-array>
+    <string-array name="rain_speeds">
+        <item>Baja</item>
+        <item>Media</item>
+        <item>Rápida</item>
+    </string-array>
+    <string-array name="wind_directions">
+        <item>Izquierda</item>
+        <item>Derecha</item>
+    </string-array>
+    <string-array name="wind_intensities">
+        <item>Sin viento</item>
+        <item>Lento</item>
+        <item>Medio</item>
+        <item>Rápido</item>
+        <item>Muy rápido</item>
+    </string-array>
+    <string-array name="wind_lines_options">
+        <item>Sin líneas</item>
+        <item>Sutil</item>
+        <item>Normal</item>
+        <item>Llamativo</item>
+        <item>Muchas</item>
+    </string-array>
+
+    <!-- Strings para Modales Bottom Sheet (Material 3 / WhatsApp & Cash App) -->
+    <string name="color_mixer_title">Personalizar color</string>
+    <string name="color_mixer_presets_label">Colores sugeridos</string>
+    <string name="color_mixer_mixer_label">Mezclador</string>
+    <string name="color_mixer_hue">Color</string>
+    <string name="color_mixer_saturation">Intensidad</string>
+    <string name="color_mixer_brightness">Brillo</string>
+    <string name="color_mixer_accept">Aplicar</string>
+    <string name="color_mixer_cancel">Cancelar</string>
+    <string name="help_button_dismiss">Entendido</string>
+    <string name="help_button_tutorial">Ver tutorial</string>
+    <string name="privacy_policy">Política de privacidad</string>
+    <string name="privacy_policy_no_browser">No se encontró un navegador para abrir la página</string>
+    <string name="settings_subtitle">Fondo de pantalla interactivo</string>
+    <string name="settings_apply_wallpaper">Establecer fondo de pantalla</string>
+    <string name="touch_interaction_enabled">Activado</string>
+    <string name="touch_interaction_disabled">Desactivado</string>
+    <string name="color_custom">Personalizado</string>
+    <string name="color_custom_action">Elegir color personalizado</string>
+
+    <!-- Vista previa en vivo y Configuración Rápida (estilo Dot) -->
+    <string name="preview_content_description">Vista previa en vivo del fondo de pantalla</string>
+    <string name="quick_settings_title">Configuración rápida</string>
+    <string name="quick_settings_legend">Ajusta lo esencial al instante y pruébalo en vivo</string>
+    <string name="quick_effects_title">Cantidad de efectos</string>
+    <string name="quick_effects_subtitle">Elige qué tan fuerte es toda la tormenta</string>
+    <string name="quick_brightness_title">Brillo general</string>
+    <string name="quick_storm_variable_title">Tormenta variable</string>
+    <string name="quick_storm_duration_title">Duración de ciclos</string>
+    <string name="quick_interactive_lightning_title">Rayos al tocar</string>
+    <string name="quick_gyro_title">Mover al inclinar</string>
+    <string name="quick_profile_maximum">Máximo</string>
+    <string name="quick_profile_high">Alto</string>
+    <string name="quick_profile_medium">Medio</string>
+    <string name="quick_profile_low">Bajo</string>
+    <string name="quick_profile_custom">Personalizado</string>
+    <string name="quick_profile_maximum_desc">Tormenta intensa: 10 nubes, lluvia torrencial y todos los efectos</string>
+    <string name="quick_profile_high_desc">6 nubes, lluvia fuerte, rayos frecuentes y gotas en pantalla</string>
+    <string name="quick_profile_medium_desc">4 nubes, lluvia media, rayos moderados y brisa suave</string>
+    <string name="quick_profile_low_desc">2 nubes, llovizna ligera y consumo mínimo de batería</string>
+    <string name="quick_profile_custom_desc">Ajuste manual personalizado</string>
+
+    <!-- Tutorial, ayuda y selectores -->
+    <string name="tutorial_theme_title">Tema de la app</string>
+    <string name="tutorial_theme_desc">Cambia los colores de esta pantalla de ajustes (Auto, Claro u Oscuro). No cambia el fondo de pantalla.</string>
+    <string name="tutorial_preview_title">Vista previa en vivo</string>
+    <string name="tutorial_preview_desc">Aquí ves tus cambios al momento. Toca para que caiga un rayo o desliza para mover la escena.</string>
+    <string name="tutorial_quick_title">Configuración rápida</string>
+    <string name="tutorial_quick_desc">Lo que más se usa: cantidad de efectos, brillo, tormenta variable, rayos al tocar y movimiento al inclinar el teléfono.</string>
+    <string name="tutorial_clouds_title">Nubes y viento</string>
+    <string name="tutorial_clouds_desc">Elige cuántas nubes hay y cómo se mueven, y la fuerza, la dirección y las líneas del viento.</string>
+    <string name="tutorial_rain_title">Lluvia</string>
+    <string name="tutorial_rain_desc">Elige la cantidad, la velocidad y el color de la lluvia, desde dónde cae y las gotas que resbalan por la pantalla.</string>
+    <string name="tutorial_lightning_title">Rayos</string>
+    <string name="tutorial_lightning_desc">Elige cada cuánto caen rayos, cuánto duran y su color, los destellos en las nubes y los rayos al tocar la pantalla.</string>
+    <string name="tutorial_background_title">Fondo</string>
+    <string name="tutorial_background_desc">Elige lo que se ve detrás de la tormenta: solo nubes, un paisaje o una foto de tu galería.</string>
+    <string name="tutorial_help_title">Botón de ayuda</string>
+    <string name="tutorial_help_desc">Toca este icono cuando quieras para ver qué hace cada sección o repetir este tutorial.</string>
+    <string name="tutorial_apply_title">Aplicar</string>
+    <string name="tutorial_apply_desc">Cuando te guste cómo se ve, toca aquí para ponerlo como fondo de pantalla.</string>
+    <string name="help_variable_title">Tormenta variable</string>
+    <string name="help_variable_desc">La tormenta cambia sola entre calma y fuerza. Tú eliges si cada ciclo es corto, medio o largo.</string>
+    <string name="help_brightness_title">Brillo general</string>
+    <string name="help_brightness_desc">Hace la escena más clara o más oscura. Los relámpagos la iluminan por un momento.</string>
+    <string name="help_clouds_title">Nubes y viento</string>
+    <string name="help_clouds_desc">Cuántas nubes hay y cómo se mueven, y la fuerza, la dirección y las líneas del viento.</string>
+    <string name="help_rain_title">Lluvia y gotas en la pantalla</string>
+    <string name="help_rain_desc">Cantidad, velocidad y color de la lluvia, desde dónde cae y las gotas que resbalan por la pantalla.</string>
+    <string name="help_lightning_title">Rayos y relámpagos</string>
+    <string name="help_lightning_desc">Cada cuánto caen rayos, cuánto duran y su color, los destellos en las nubes y los rayos al tocar la pantalla.</string>
+    <string name="help_background_title">Imagen de fondo</string>
+    <string name="help_background_desc">Lo que se ve detrás de la tormenta: solo nubes, un paisaje o una foto tuya.</string>
+    <string name="picker_color_subtitle">Elige un color y mira cómo queda</string>
+    <string name="picker_option_subtitle">Elige una opción y mira cómo queda</string>
+    <string name="picker_option_title">Elegir opción</string>
+    <string name="picker_tap_to_change">Toca para cambiar</string>
+    <string name="tutorial_skip">Saltar tutorial</string>
+    <string name="tutorial_step_counter">Paso %1$d de %2$d</string>
+    <string name="tutorial_next">Siguiente</string>
+    <string name="perf_measuring">Ajustando la calidad a tu teléfono…</string>
+    <string name="storm_variable_locked">La tormenta variable está activada y cambia sola los ajustes atenuados. Desactívala arriba para elegirlos tú.</string>
+    <string name="storm_wind_direction_locked">Sube la fuerza del viento para elegir hacia dónde sopla.</string>
+    <string name="summary_clouds_wind_auto">"Nubes: &lt;font color='%1$s'&gt;Automático&lt;/font&gt; • Viento: &lt;font color='%1$s'&gt;Automático&lt;/font&gt;"</string>
+</resources>

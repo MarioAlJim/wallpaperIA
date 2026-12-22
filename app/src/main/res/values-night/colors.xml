@@ -18,6 +18,8 @@
     <color name="settings_text_disabled">#666875</color>
     <color name="settings_accent">#24C6D9</color>
     <color name="settings_accent_text">#24C6D9</color>
+    <color name="settings_accent_button">#24C6D9</color>
+    <color name="settings_on_accent">#00252B</color>
     <color name="settings_accent_ripple">#2224C6D9</color>
     <color name="settings_section_warning">#F2731A</color>
 </resources>

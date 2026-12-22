@@ -72,6 +72,37 @@ class ConfigStoresTest {
     }
 
     @Test
+    fun storm_customColors_areKeptExactly() {
+        val store = StormConfigStore(prefs)
+        val custom = CustomColor.encode(0x12AB34)
+        store.setRainColorIndex(custom)
+        store.setLightningColorIndex(custom)
+        store.setCloudFlashColorIndex(custom)
+        for (value in intArrayOf(store.getRainColorIndex(), store.getLightningColorIndex(), store.getCloudFlashColorIndex())) {
+            assertTrue(CustomColor.isCustom(value))
+            assertEquals(0x12AB34, CustomColor.rgb(value))
+        }
+    }
+
+    @Test
+    fun customColor_blackIsNotThePaletteStart() {
+        assertTrue(CustomColor.isCustom(CustomColor.encode(0)))
+        assertFalse(CustomColor.isCustom(0))
+        assertFalse(CustomColor.isCustom(6))
+        assertFalse(CustomColor.isCustom(-1))
+    }
+
+    @Test
+    fun customColor_toFloats_writesEachChannel() {
+        val out = floatArrayOf(0f, 0f, 0f, 0.7f)
+        CustomColor.toFloats(CustomColor.encode(0xFF0033), out)
+        assertEquals(1f, out[0], 0.001f)
+        assertEquals(0f, out[1], 0.001f)
+        assertEquals(0.2f, out[2], 0.001f)
+        assertEquals(0.7f, out[3], 0.001f)
+    }
+
+    @Test
     fun storm_setScreenDropletsSize_clampsToDocumentedRange() {
         val store = StormConfigStore(prefs)
         store.setScreenDropletsSize(1) // below the documented 10-200 range

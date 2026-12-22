@@ -36,6 +36,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.wolf.wallpaper.core.ConfigManager
+import com.wolf.wallpaper.core.CustomColor
 import com.wolf.wallpaper.core.DevicePerformance
 import com.wolf.wallpaper.core.StormLimits
 import java.io.File
@@ -401,6 +402,17 @@ class StormSettingsFragment : Fragment() {
         }
     }
 
+    private fun rainColorInt(value: Int): Int =
+        if (CustomColor.isCustom(value)) opaque(CustomColor.rgb(value)) else Color.parseColor(rainColorHex(value))
+
+    private fun lightningColorInt(value: Int): Int =
+        if (CustomColor.isCustom(value)) opaque(CustomColor.rgb(value)) else Color.parseColor(lightningColorHex(value))
+
+    private fun opaque(rgb: Int): Int = rgb or 0xFF000000.toInt()
+
+    /** The stored custom color, or null when the choice is one of the listed colors. */
+    private fun customRgb(value: Int): Int? = if (CustomColor.isCustom(value)) CustomColor.rgb(value) else null
+
     private fun rainColorHex(colorIndex: Int): String = when (colorIndex) {
         0 -> "#1E90FF"
         1 -> "#FFFFFF"
@@ -475,8 +487,8 @@ class StormSettingsFragment : Fragment() {
 
     private fun populateCardSelector(parent: View, container: LinearLayout, options: Array<String>, initialIndex: Int, onSelected: (Int) -> Unit) {
         val containerId = container.id
-        val activeRainColor = Color.parseColor(rainColorHex(configManager.getRainColorIndex()))
-        val activeLightningColor = Color.parseColor(lightningColorHex(configManager.getLightningColorIndex()))
+        val activeRainColor = rainColorInt(configManager.getRainColorIndex())
+        val activeLightningColor = lightningColorInt(configManager.getLightningColorIndex())
         val activeWindDir = configManager.getWindDirection()
 
         val isTextOnly = containerId == R.id.spinnerLightningFrequency || containerId == R.id.spinnerCloudFlashFrequency ||
@@ -760,8 +772,6 @@ class StormSettingsFragment : Fragment() {
         }
         val windSpeed = configManager.getWindIntensity()
         val isVariable = configManager.isStormVariableEnabled()
-        val densityLabel = if (isVariable) getString(R.string.summary_active_cycle) else densityText
-        val windDirLabel = if (isVariable) getString(R.string.summary_active_cycle) else windDir
         
         val windSpeedText = when (windSpeed) {
             0 -> getString(R.string.summary_wind_none)
@@ -779,10 +789,13 @@ class StormSettingsFragment : Fragment() {
                 }
             }
         }
-        val windSpeedLabel = if (isVariable) getString(R.string.summary_active_cycle) else windSpeedText
 
         summaryCloudsWind.text = Html.fromHtml(
-            getString(R.string.summary_clouds_wind_format, accentColor, densityLabel, windDirLabel, windSpeedLabel),
+            if (isVariable) {
+                getString(R.string.summary_clouds_wind_auto, accentColor)
+            } else {
+                getString(R.string.summary_clouds_wind_format, accentColor, densityText, windDir, windSpeedText)
+            },
             Html.FROM_HTML_MODE_LEGACY
         )
 
@@ -794,7 +807,12 @@ class StormSettingsFragment : Fragment() {
             rainIntensity <= 75 -> getString(R.string.summary_rain_heavy)
             else -> getString(R.string.summary_rain_torrential)
         }
-        val rainColorText = rainColors.getOrNull(configManager.getRainColorIndex()) ?: (rainColors.getOrNull(0) ?: "")
+        val rainColorValue = configManager.getRainColorIndex()
+        val rainColorText = if (CustomColor.isCustom(rainColorValue)) {
+            getString(R.string.color_custom)
+        } else {
+            rainColors.getOrNull(rainColorValue) ?: (rainColors.getOrNull(0) ?: "")
+        }
         val rainSpeedVal = configManager.getRainSpeed()
         val rainSpeedIndex = when {
             rainSpeedVal < 12 -> 0
@@ -848,9 +866,10 @@ class StormSettingsFragment : Fragment() {
         parent.findViewById<TextView>(R.id.summaryPerformance)?.let { summaryPerformance ->
             val selectedFps = configManager.getTargetFps()
             val fpsText = if (isPowerSaveMode() && selectedFps > ConfigManager.POWER_SAVE_FPS) {
-                getString(R.string.summary_fps_power_save, ConfigManager.POWER_SAVE_FPS)
+                getString(R.string.summary_fps_power_save)
             } else {
-                getString(R.string.summary_fps_value, selectedFps)
+                resources.getStringArray(R.array.frame_rate_options)
+                    .getOrNull(ConfigManager.FPS_OPTIONS.indexOf(selectedFps)) ?: ""
             }
             summaryPerformance.text = Html.fromHtml(
                 getString(R.string.summary_performance_format, accentColor, fpsText),
@@ -883,16 +902,22 @@ class StormSettingsFragment : Fragment() {
             )
         }
 
+        fun optionFor(
+            value: Int,
+            options: List<SettingsBottomSheetHelper.DynamicColorOption>
+        ): SettingsBottomSheetHelper.DynamicColorOption =
+            customRgb(value)?.let {
+                SettingsBottomSheetHelper.DynamicColorOption(getString(R.string.color_custom), opaque(it))
+            } ?: options[value.coerceIn(0, options.size - 1)]
+
         fun updateRainRow() {
-            val idx = configManager.getRainColorIndex().coerceIn(0, rainOptions.size - 1)
-            val opt = rainOptions[idx]
+            val opt = optionFor(configManager.getRainColorIndex(), rainOptions)
             view.findViewById<TextView>(R.id.textViewRainColorValue)?.text = opt.name
             view.findViewById<View>(R.id.viewRainColorSwatch)?.setBackgroundColor(opt.colorInt)
         }
 
         fun updateLightningRow() {
-            val idx = configManager.getLightningColorIndex().coerceIn(0, lightningOptions.size - 1)
-            val opt = lightningOptions[idx]
+            val opt = optionFor(configManager.getLightningColorIndex(), lightningOptions)
             view.findViewById<TextView>(R.id.textViewLightningColorValue)?.text = opt.name
             val swatch = view.findViewById<View>(R.id.viewLightningColorSwatch)
             if (opt.isRainbow) {
@@ -907,8 +932,7 @@ class StormSettingsFragment : Fragment() {
         }
 
         fun updateCloudFlashRow() {
-            val idx = configManager.getCloudFlashColorIndex().coerceIn(0, lightningOptions.size - 1)
-            val opt = lightningOptions[idx]
+            val opt = optionFor(configManager.getCloudFlashColorIndex(), lightningOptions)
             view.findViewById<TextView>(R.id.textViewCloudFlashColorValue)?.text = opt.name
             val swatch = view.findViewById<View>(R.id.viewCloudFlashColorSwatch)
             if (opt.isRainbow) {
@@ -927,51 +951,60 @@ class StormSettingsFragment : Fragment() {
         updateCloudFlashRow()
 
         view.findViewById<View>(R.id.cardRainColorSelector)?.setOnClickListener {
+            fun applyColor(value: Int) {
+                configManager.setRainColorIndex(value)
+                updateRainRow()
+                refreshStormCardPreviews(view)
+                updateSummaries(view)
+            }
             SettingsBottomSheetHelper.showDynamicColorPickerSheet(
                 context = requireContext(),
                 title = getString(R.string.rain_color_label),
                 subtitle = getString(R.string.storm_elige_la_tonalidad_cromtica_de_las),
                 elementType = SettingsBottomSheetHelper.ElementType.RAIN,
                 options = rainOptions,
-                selectedIndex = configManager.getRainColorIndex()
-            ) { selectedPosition ->
-                configManager.setRainColorIndex(selectedPosition)
-                updateRainRow()
-                refreshStormCardPreviews(view)
-                updateSummaries(view)
-            }
+                selectedIndex = configManager.getRainColorIndex(),
+                customColor = customRgb(configManager.getRainColorIndex()),
+                onCustomColorSelected = { rgb -> applyColor(CustomColor.encode(rgb)) }
+            ) { selectedPosition -> applyColor(selectedPosition) }
         }
 
         view.findViewById<View>(R.id.cardLightningColorSelector)?.setOnClickListener {
+            fun applyColor(value: Int) {
+                configManager.setLightningColorIndex(value)
+                updateLightningRow()
+                refreshStormCardPreviews(view)
+                updateSummaries(view)
+            }
             SettingsBottomSheetHelper.showDynamicColorPickerSheet(
                 context = requireContext(),
                 title = getString(R.string.lightning_color_label),
                 subtitle = getString(R.string.storm_configura_el_tono_cromtico_de_los_d),
                 elementType = SettingsBottomSheetHelper.ElementType.LIGHTNING,
                 options = lightningOptions,
-                selectedIndex = configManager.getLightningColorIndex()
-            ) { selectedPosition ->
-                configManager.setLightningColorIndex(selectedPosition)
-                updateLightningRow()
-                refreshStormCardPreviews(view)
-                updateSummaries(view)
-            }
+                selectedIndex = configManager.getLightningColorIndex(),
+                customColor = customRgb(configManager.getLightningColorIndex()),
+                onCustomColorSelected = { rgb -> applyColor(CustomColor.encode(rgb)) }
+            ) { selectedPosition -> applyColor(selectedPosition) }
         }
 
         view.findViewById<View>(R.id.cardCloudFlashColorSelector)?.setOnClickListener {
+            fun applyColor(value: Int) {
+                configManager.setCloudFlashColorIndex(value)
+                updateCloudFlashRow()
+                refreshStormCardPreviews(view)
+                updateSummaries(view)
+            }
             SettingsBottomSheetHelper.showDynamicColorPickerSheet(
                 context = requireContext(),
                 title = getString(R.string.storm_color_de_destellos_en_nubes),
                 subtitle = getString(R.string.storm_configura_el_tono_cromtico_de_los_d_1),
                 elementType = SettingsBottomSheetHelper.ElementType.CLOUD_FLASH,
                 options = lightningOptions,
-                selectedIndex = configManager.getCloudFlashColorIndex()
-            ) { selectedPosition ->
-                configManager.setCloudFlashColorIndex(selectedPosition)
-                updateCloudFlashRow()
-                refreshStormCardPreviews(view)
-                updateSummaries(view)
-            }
+                selectedIndex = configManager.getCloudFlashColorIndex(),
+                customColor = customRgb(configManager.getCloudFlashColorIndex()),
+                onCustomColorSelected = { rgb -> applyColor(CustomColor.encode(rgb)) }
+            ) { selectedPosition -> applyColor(selectedPosition) }
         }
     }
 
@@ -1044,10 +1077,35 @@ class StormSettingsFragment : Fragment() {
     }
 
     private fun updateControlsLockState(view: View, isVariableEnabled: Boolean) {
-        val enabled = !isVariableEnabled
-        val alpha = if (enabled) 1.0f else 0.4f
+        val lockedByWind = !isVariableEnabled && configManager.getWindIntensity() == 0
 
-        val idsToLock = arrayOf(
+        for (id in STORM_VARIABLE_CONTROLS) {
+            val control = view.findViewById<View>(id) ?: continue
+            val enabled = !isVariableEnabled && !(id == R.id.spinnerWindDirection && lockedByWind)
+            // Dimmed only here: the alpha of nested views multiplies and would hide the text
+            control.alpha = if (enabled) 1.0f else LOCKED_ALPHA
+            setEnabledDeep(control, enabled)
+        }
+
+        for (id in STORM_VARIABLE_NOTICES) {
+            view.findViewById<View>(id)?.visibility = if (isVariableEnabled) View.VISIBLE else View.GONE
+        }
+        view.findViewById<View>(R.id.tvWindDirectionLocked)?.visibility =
+            if (lockedByWind) View.VISIBLE else View.GONE
+    }
+
+    private fun setEnabledDeep(view: View, enabled: Boolean) {
+        view.isEnabled = enabled
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) setEnabledDeep(view.getChildAt(i), enabled)
+        }
+    }
+
+    private companion object {
+        const val LOCKED_ALPHA = 0.6f
+
+        /** Settings that the variable storm changes by itself. */
+        val STORM_VARIABLE_CONTROLS = intArrayOf(
             R.id.spinnerCloudDensity,
             R.id.spinnerWindDirection,
             R.id.spinnerWindIntensity,
@@ -1057,32 +1115,11 @@ class StormSettingsFragment : Fragment() {
             R.id.spinnerLightningFrequency,
             R.id.spinnerCloudFlashFrequency
         )
-
-        for (id in idsToLock) {
-            val controlView = view.findViewById<View>(id)
-            if (controlView != null) {
-                var controlEnabled = enabled
-                if (id == R.id.spinnerWindDirection && configManager.getWindIntensity() == 0) {
-                    controlEnabled = false
-                }
-                val controlAlpha = if (controlEnabled) 1.0f else 0.4f
-                controlView.isEnabled = controlEnabled
-                controlView.alpha = controlAlpha
-                if (controlView is ViewGroup) {
-                    for (i in 0 until controlView.childCount) {
-                        val child = controlView.getChildAt(i)
-                        child.isEnabled = controlEnabled
-                        child.alpha = controlAlpha
-                        if (child is ViewGroup) {
-                            for (j in 0 until child.childCount) {
-                                child.getChildAt(j).isEnabled = controlEnabled
-                                child.getChildAt(j).alpha = controlAlpha
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        val STORM_VARIABLE_NOTICES = intArrayOf(
+            R.id.tvLockedClouds,
+            R.id.tvLockedRain,
+            R.id.tvLockedLightning
+        )
     }
 
     private inner class StormCardPreviewView(

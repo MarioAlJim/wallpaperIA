@@ -38,7 +38,7 @@ object SettingsSwitchHelper {
         var currentState = isChecked
 
         fun updateVisuals(checked: Boolean) {
-            val resolvedActiveColor = activeColor ?: ContextCompat.getColor(row.context, R.color.settings_accent)
+            val resolvedActiveColor = activeColor ?: ContextCompat.getColor(row.context, R.color.settings_accent_text)
             val mutedColor = ContextCompat.getColor(row.context, R.color.settings_text_muted)
             val activeChipBg = ContextCompat.getColor(row.context, R.color.settings_chip_bg_active)
             val inactiveCardBg = ContextCompat.getColor(row.context, R.color.settings_card_bg_alt)

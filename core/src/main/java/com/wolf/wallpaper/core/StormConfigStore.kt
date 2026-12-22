@@ -17,7 +17,7 @@ internal class StormConfigStore(prefs: SharedPreferences) : CachedPrefStore(pref
     fun setWindDirection(direction: Int) { putInt(ConfigManager.KEY_WIND_DIRECTION, direction.coerceIn(0, 2)) }
 
     fun getRainColorIndex(): Int = cachedInt(ConfigManager.KEY_RAIN_COLOR_INDEX, ConfigManager.DEFAULT_RAIN_COLOR_INDEX)
-    fun setRainColorIndex(index: Int) { putInt(ConfigManager.KEY_RAIN_COLOR_INDEX, index.coerceIn(0, 5)) }
+    fun setRainColorIndex(index: Int) { putInt(ConfigManager.KEY_RAIN_COLOR_INDEX, CustomColor.sanitize(index, 5)) }
 
     fun getWindIntensity(): Int = cachedInt(ConfigManager.KEY_WIND_INTENSITY, ConfigManager.DEFAULT_WIND_INTENSITY)
     fun setWindIntensity(intensity: Int) { putInt(ConfigManager.KEY_WIND_INTENSITY, intensity.coerceIn(0, 100)) }
@@ -26,7 +26,7 @@ internal class StormConfigStore(prefs: SharedPreferences) : CachedPrefStore(pref
     fun setRainSpeed(speed: Int) { putInt(ConfigManager.KEY_RAIN_SPEED, speed.coerceIn(0, 100)) }
 
     fun getLightningColorIndex(): Int = cachedInt(ConfigManager.KEY_LIGHTNING_COLOR_INDEX, ConfigManager.DEFAULT_LIGHTNING_COLOR_INDEX)
-    fun setLightningColorIndex(index: Int) { putInt(ConfigManager.KEY_LIGHTNING_COLOR_INDEX, index.coerceIn(0, 6)) }
+    fun setLightningColorIndex(index: Int) { putInt(ConfigManager.KEY_LIGHTNING_COLOR_INDEX, CustomColor.sanitize(index, 6)) }
 
     fun getLightningDuration(): Int = cachedInt(ConfigManager.KEY_LIGHTNING_DURATION, ConfigManager.DEFAULT_LIGHTNING_DURATION)
     fun setLightningDuration(duration: Int) { putInt(ConfigManager.KEY_LIGHTNING_DURATION, duration.coerceIn(0, 100)) }
@@ -38,7 +38,7 @@ internal class StormConfigStore(prefs: SharedPreferences) : CachedPrefStore(pref
     fun setCloudFlashFrequency(frequency: Int) { putInt(ConfigManager.KEY_CLOUD_FLASH_FREQUENCY, frequency.coerceIn(0, 100)) }
 
     fun getCloudFlashColorIndex(): Int = cachedInt(ConfigManager.KEY_CLOUD_FLASH_COLOR_INDEX, ConfigManager.DEFAULT_CLOUD_FLASH_COLOR_INDEX)
-    fun setCloudFlashColorIndex(index: Int) { putInt(ConfigManager.KEY_CLOUD_FLASH_COLOR_INDEX, index.coerceIn(0, 6)) }
+    fun setCloudFlashColorIndex(index: Int) { putInt(ConfigManager.KEY_CLOUD_FLASH_COLOR_INDEX, CustomColor.sanitize(index, 6)) }
 
     fun getCloudDynamicsSpeed(): Int = cachedInt(ConfigManager.KEY_CLOUD_DYNAMICS_SPEED, ConfigManager.DEFAULT_CLOUD_DYNAMICS_SPEED)
     fun setCloudDynamicsSpeed(speed: Int) { putInt(ConfigManager.KEY_CLOUD_DYNAMICS_SPEED, speed.coerceIn(0, 100)) }

@@ -8,6 +8,7 @@ import android.os.SystemClock
 import com.wolf.wallpaper.core.BackgroundLoader
 import com.wolf.wallpaper.core.ColorRenderTarget
 import com.wolf.wallpaper.core.ConfigManager
+import com.wolf.wallpaper.core.CustomColor
 import com.wolf.wallpaper.core.DevicePerformance
 import com.wolf.wallpaper.core.GLRenderer
 import com.wolf.wallpaper.core.GLRenderUtils
@@ -1185,7 +1186,13 @@ class StormRenderer(
         floatArrayOf(0.7f, 0.3f, 1.0f, 0.7f)  // Morado
     )
 
-    private fun getRainColor(index: Int): FloatArray = rainColors.getOrElse(index) { rainColors[0] }
+    private val customRainColor = floatArrayOf(1.0f, 1.0f, 1.0f, 0.7f)
+
+    private fun getRainColor(index: Int): FloatArray {
+        if (!CustomColor.isCustom(index)) return rainColors.getOrElse(index) { rainColors[0] }
+        CustomColor.toFloats(index, customRainColor)
+        return customRainColor
+    }
 
     private fun drawLightning(lightnings: List<Lightning>, flash: LightningFlashAggregate) {
         edgeBoltsBuffer.clear()
@@ -1311,7 +1318,13 @@ class StormRenderer(
         floatArrayOf(0.8f, 0.3f, 1.0f, 1.0f)  // Morado
     )
 
-    private fun getLightningColor(index: Int): FloatArray = lightningColors.getOrElse(index) { lightningColors[0] }
+    private val customLightningColor = floatArrayOf(1.0f, 1.0f, 1.0f, 1.0f)
+
+    private fun getLightningColor(index: Int): FloatArray {
+        if (!CustomColor.isCustom(index)) return lightningColors.getOrElse(index) { lightningColors[0] }
+        CustomColor.toFloats(index, customLightningColor)
+        return customLightningColor
+    }
 
     private fun readAssetFile(context: Context, path: String): String =
         GLRenderUtils.readAssetFile(context, path)

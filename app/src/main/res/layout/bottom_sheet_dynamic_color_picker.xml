@@ -191,10 +191,12 @@
         android:layout_marginEnd="20dp"
         android:layout_marginTop="12dp"
         android:text="@string/help_button_dismiss"
-        android:textColor="@color/white"
+        android:textAllCaps="false"
+        android:letterSpacing="0"
+        android:textColor="@color/settings_on_accent"
         android:textSize="14sp"
         android:textStyle="bold"
-        app:backgroundTint="@color/settings_accent"
+        app:backgroundTint="@color/settings_accent_button"
         app:cornerRadius="24dp" />
 
 </LinearLayout>

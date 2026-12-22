@@ -187,7 +187,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/quick_settings_title"
                                 android:textColor="@color/settings_text_primary"
-                                android:textSize="12sp"
+                                android:textSize="14sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -197,22 +197,15 @@
                             android:layout_marginBottom="8dp"
                             android:text="@string/quick_settings_legend"
                             android:textColor="@color/settings_text_secondary"
-                            android:textSize="10.5sp"
+                            android:textSize="12sp"
                             android:lineSpacingExtra="1dp" />
 
                         <!-- Selector 1: Cantidad de efectos -->
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/quick_effects_title"
-                            android:textColor="@color/settings_text_muted"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/buttonQuickEffects"
                             android:layout_width="match_parent"
-                            android:layout_height="34dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
                             android:layout_marginTop="2dp"
                             app:cardCornerRadius="8dp"
                             app:cardElevation="0dp"
@@ -224,27 +217,43 @@
 
                             <LinearLayout
                                 android:layout_width="match_parent"
-                                android:layout_height="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp"
+                                android:paddingTop="6dp"
+                                android:paddingBottom="6dp"
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical"
                                 android:paddingStart="8dp"
                                 android:paddingEnd="8dp">
 
-                                <TextView
-                                    android:id="@+id/textQuickEffectsValue"
+                                <LinearLayout
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="@string/quick_profile_high"
-                                    android:textColor="@color/settings_text_primary"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold"
-                                    android:maxLines="1"
-                                    android:ellipsize="end" />
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/quick_effects_title"
+                                        android:textColor="@color/settings_text_muted"
+                                        android:textSize="12sp" />
+
+                                    <TextView
+                                        android:id="@+id/textQuickEffectsValue"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/quick_profile_high"
+                                        android:textColor="@color/settings_text_primary"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold"
+                                        android:maxLines="1"
+                                        android:ellipsize="end" />
+                                </LinearLayout>
 
                                 <ImageView
-                                    android:layout_width="12dp"
-                                    android:layout_height="12dp"
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
                                     android:src="@drawable/ic_arrow_down"
                                     app:tint="@color/settings_accent"
                                     android:contentDescription="@null" />
@@ -252,20 +261,12 @@
                         </com.google.android.material.card.MaterialCardView>
 
                         <!-- Selector 2: Brillo global -->
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/quick_brightness_title"
-                            android:textColor="@color/settings_text_muted"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="6dp" />
-
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/buttonQuickBrightness"
                             android:layout_width="match_parent"
-                            android:layout_height="34dp"
-                            android:layout_marginTop="2dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:layout_marginTop="8dp"
                             app:cardCornerRadius="8dp"
                             app:cardElevation="0dp"
                             app:strokeWidth="1dp"
@@ -276,34 +277,50 @@
 
                             <LinearLayout
                                 android:layout_width="match_parent"
-                                android:layout_height="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp"
+                                android:paddingTop="6dp"
+                                android:paddingBottom="6dp"
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical"
                                 android:paddingStart="8dp"
                                 android:paddingEnd="8dp">
 
                                 <ImageView
-                                    android:layout_width="12dp"
-                                    android:layout_height="12dp"
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
                                     android:src="@drawable/ic_sun"
                                     app:tint="#FFA000"
                                     android:layout_marginEnd="6dp"
                                     android:contentDescription="@null" />
 
-                                <TextView
-                                    android:id="@+id/textQuickBrightnessValue"
+                                <LinearLayout
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:textColor="@color/settings_text_primary"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold"
-                                    android:maxLines="1"
-                                    android:ellipsize="end" />
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/quick_brightness_title"
+                                        android:textColor="@color/settings_text_muted"
+                                        android:textSize="12sp" />
+
+                                    <TextView
+                                        android:id="@+id/textQuickBrightnessValue"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:textColor="@color/settings_text_primary"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold"
+                                        android:maxLines="1"
+                                        android:ellipsize="end" />
+                                </LinearLayout>
 
                                 <ImageView
-                                    android:layout_width="12dp"
-                                    android:layout_height="12dp"
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
                                     android:src="@drawable/ic_arrow_down"
                                     app:tint="@color/settings_accent"
                                     android:contentDescription="@null" />
@@ -321,7 +338,8 @@
                         <LinearLayout
                             android:id="@+id/rowQuickStormVariable"
                             android:layout_width="match_parent"
-                            android:layout_height="34dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
                             android:background="?attr/selectableItemBackground"
                             android:clickable="true"
                             android:focusable="true"
@@ -329,8 +347,8 @@
                             android:gravity="center_vertical">
 
                             <ImageView
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:src="@drawable/ic_lightning"
                                 app:tint="@color/settings_accent"
                                 android:contentDescription="@null" />
@@ -339,12 +357,12 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:layout_marginStart="4dp"
+                                android:layout_marginStart="6dp"
                                 android:text="@string/quick_storm_variable_title"
                                 android:textColor="@color/settings_text_primary"
-                                android:textSize="11sp"
+                                android:textSize="13sp"
                                 android:textStyle="bold"
-                                android:maxLines="1"
+                                android:maxLines="2"
                                 android:ellipsize="end" />
 
                             <com.google.android.material.materialswitch.MaterialSwitch
@@ -367,18 +385,11 @@
                             android:layout_marginBottom="4dp"
                             android:visibility="gone">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/quick_storm_duration_title"
-                                android:textColor="@color/settings_text_muted"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-
                             <com.google.android.material.card.MaterialCardView
                                 android:id="@+id/buttonQuickStormDuration"
                                 android:layout_width="match_parent"
-                                android:layout_height="30dp"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp"
                                 android:layout_marginTop="2dp"
                                 app:cardCornerRadius="8dp"
                                 app:cardElevation="0dp"
@@ -390,26 +401,42 @@
 
                                 <LinearLayout
                                     android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="48dp"
+                                    android:paddingTop="6dp"
+                                    android:paddingBottom="6dp"
                                     android:orientation="horizontal"
                                     android:gravity="center_vertical"
                                     android:paddingStart="8dp"
                                     android:paddingEnd="8dp">
 
-                                    <TextView
-                                        android:id="@+id/textQuickStormDurationValue"
+                                    <LinearLayout
                                         android:layout_width="0dp"
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
-                                        android:textColor="@color/settings_text_primary"
-                                        android:textSize="11sp"
-                                        android:textStyle="bold"
-                                        android:maxLines="1"
-                                        android:ellipsize="end" />
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:text="@string/quick_storm_duration_title"
+                                            android:textColor="@color/settings_text_muted"
+                                            android:textSize="12sp" />
+
+                                        <TextView
+                                            android:id="@+id/textQuickStormDurationValue"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:textColor="@color/settings_text_primary"
+                                            android:textSize="13sp"
+                                            android:textStyle="bold"
+                                            android:maxLines="1"
+                                            android:ellipsize="end" />
+                                    </LinearLayout>
 
                                     <ImageView
-                                        android:layout_width="12dp"
-                                        android:layout_height="12dp"
+                                        android:layout_width="16dp"
+                                        android:layout_height="16dp"
                                         android:src="@drawable/ic_arrow_down"
                                         app:tint="@color/settings_accent"
                                         android:contentDescription="@null" />
@@ -421,7 +448,8 @@
                         <LinearLayout
                             android:id="@+id/rowQuickInteractiveLightning"
                             android:layout_width="match_parent"
-                            android:layout_height="34dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
                             android:background="?attr/selectableItemBackground"
                             android:clickable="true"
                             android:focusable="true"
@@ -429,8 +457,8 @@
                             android:gravity="center_vertical">
 
                             <ImageView
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:src="@drawable/ic_touch"
                                 app:tint="@color/settings_accent"
                                 android:contentDescription="@null" />
@@ -439,12 +467,12 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:layout_marginStart="4dp"
+                                android:layout_marginStart="6dp"
                                 android:text="@string/quick_interactive_lightning_title"
                                 android:textColor="@color/settings_text_primary"
-                                android:textSize="11sp"
+                                android:textSize="13sp"
                                 android:textStyle="bold"
-                                android:maxLines="1"
+                                android:maxLines="2"
                                 android:ellipsize="end" />
 
                             <com.google.android.material.materialswitch.MaterialSwitch
@@ -462,7 +490,8 @@
                         <LinearLayout
                             android:id="@+id/rowQuickGyro"
                             android:layout_width="match_parent"
-                            android:layout_height="34dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
                             android:background="?attr/selectableItemBackground"
                             android:clickable="true"
                             android:focusable="true"
@@ -470,8 +499,8 @@
                             android:gravity="center_vertical">
 
                             <ImageView
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:src="@drawable/ic_gyroscope"
                                 app:tint="@color/settings_accent"
                                 android:contentDescription="@null" />
@@ -480,12 +509,12 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:layout_marginStart="4dp"
+                                android:layout_marginStart="6dp"
                                 android:text="@string/quick_gyro_title"
                                 android:textColor="@color/settings_text_primary"
-                                android:textSize="11sp"
+                                android:textSize="13sp"
                                 android:textStyle="bold"
-                                android:maxLines="1"
+                                android:maxLines="2"
                                 android:ellipsize="end" />
 
                             <com.google.android.material.materialswitch.MaterialSwitch
@@ -529,10 +558,13 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:text="@string/settings_apply_wallpaper"
-            android:textColor="@color/white"
+            android:textAllCaps="false"
+            android:letterSpacing="0"
+            android:textColor="@color/settings_on_accent"
             android:textSize="15sp"
             android:textStyle="bold"
-            android:backgroundTint="@color/settings_accent"
+            app:iconTint="@color/settings_on_accent"
+            android:backgroundTint="@color/settings_accent_button"
             app:cornerRadius="12dp"
             app:icon="@drawable/ic_background"
             app:iconGravity="textStart"

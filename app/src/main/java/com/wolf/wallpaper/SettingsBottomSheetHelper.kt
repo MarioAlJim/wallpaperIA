@@ -306,7 +306,8 @@ object SettingsBottomSheetHelper {
         elementType: ElementType,
         options: List<DynamicColorOption>,
         selectedIndex: Int,
-        onCustomColorSelected: ((Int) -> Unit)? = null,
+        customColor: Int? = null,
+        onCustomColorSelected: (Int) -> Unit,
         onColorSelected: (Int) -> Unit
     ) {
         val (dialog, view) = createBottomSheetDialog(context, R.layout.bottom_sheet_dynamic_color_picker)
@@ -325,8 +326,15 @@ object SettingsBottomSheetHelper {
         titleView.text = title
         subtitleView.text = subtitle
 
-        var currentSelected = selectedIndex.coerceIn(0, options.size - 1)
-        val initialOption = options[currentSelected]
+        fun customOption(rgb: Int) = DynamicColorOption(
+            name = context.getString(R.string.color_custom),
+            colorInt = rgb or 0xFF000000.toInt()
+        )
+
+        // -1 while the color in use is a custom one, which is not in the list
+        var currentCustom = customColor
+        var currentSelected = if (customColor != null) -1 else selectedIndex.coerceIn(0, options.size - 1)
+        val initialOption = customColor?.let { customOption(it) } ?: options[currentSelected]
 
         // Crear e inyectar el canvas dinámico del elemento en el Hero Preview
         val previewView = DynamicElementPreviewView(
@@ -356,6 +364,13 @@ object SettingsBottomSheetHelper {
         }
 
         updateBadge(initialOption)
+
+        fun showCustomColor(rgb: Int?) {
+            cardCustomColorSwatch?.setCardBackgroundColor(rgb?.let { it or 0xFF000000.toInt() } ?: Color.TRANSPARENT)
+            textCustomColorSubtitle?.text = rgb?.let { String.format("#%06X", it and 0xFFFFFF) }
+                ?: context.getString(R.string.color_custom_action)
+        }
+        showCustomColor(customColor)
 
         val adapter = object : RecyclerView.Adapter<ColorOptionViewHolder>() {
             override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ColorOptionViewHolder {
@@ -389,8 +404,10 @@ object SettingsBottomSheetHelper {
                 holder.itemView.setOnClickListener {
                     val prev = currentSelected
                     currentSelected = position
-                    notifyItemChanged(prev)
+                    currentCustom = null
+                    if (prev >= 0) notifyItemChanged(prev)
                     notifyItemChanged(currentSelected)
+                    showCustomColor(null)
 
                     // Cambiar el color del elemento en tiempo real
                     previewView.updateColor(item.colorInt, item.isRainbow)
@@ -410,41 +427,21 @@ object SettingsBottomSheetHelper {
         if (rowCustomColor != null) {
             val presets = options.filter { !it.isRainbow }.map { it.colorInt }
             rowCustomColor.setOnClickListener {
-                val baseColor = options.getOrNull(currentSelected)?.takeIf { !it.isRainbow }?.colorInt
+                val baseColor = currentCustom
+                    ?: options.getOrNull(currentSelected)?.takeIf { !it.isRainbow }?.colorInt
                     ?: 0x00E5FF
 
-                showColorMixerSheet(context, baseColor, presets) { customColorHex ->
-                    val customColorInt = customColorHex or 0xFF000000.toInt()
-                    previewView.updateColor(customColorInt, false)
-                    val customOpt = DynamicColorOption(
-                        name = context.getString(R.string.color_custom),
-                        colorInt = customColorInt,
-                        isRainbow = false
-                    )
-                    updateBadge(customOpt)
-                    cardCustomColorSwatch?.setCardBackgroundColor(customColorInt)
-                    val hexStr = String.format("#%06X", customColorHex and 0xFFFFFF)
-                    textCustomColorSubtitle?.text = hexStr
+                showColorMixerSheet(context, baseColor, presets) { rgb ->
+                    val option = customOption(rgb)
+                    previewView.updateColor(option.colorInt, false)
+                    updateBadge(option)
+                    showCustomColor(rgb)
 
                     val prev = currentSelected
                     currentSelected = -1
+                    currentCustom = rgb
                     if (prev >= 0) adapter.notifyItemChanged(prev)
-
-                    if (onCustomColorSelected != null) {
-                        onCustomColorSelected(customColorHex)
-                    } else {
-                        // Si no hay callback específico para custom hex, mapea al preset más cercano
-                        val closestIndex = options.indices.minByOrNull { i ->
-                            val c = options[i].colorInt
-                            val dr = Color.red(c) - Color.red(customColorInt)
-                            val dg = Color.green(c) - Color.green(customColorInt)
-                            val db = Color.blue(c) - Color.blue(customColorInt)
-                            dr * dr + dg * dg + db * db
-                        } ?: 0
-                        currentSelected = closestIndex
-                        adapter.notifyItemChanged(closestIndex)
-                        onColorSelected(closestIndex)
-                    }
+                    onCustomColorSelected(rgb)
                 }
             }
         }
