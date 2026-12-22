@@ -102,6 +102,17 @@ class ConfigStoresTest {
     }
 
     @Test
+    fun storm_bgBrightness_defaultsToNormal() {
+        assertEquals(100, StormConfigStore(prefs).getBgBrightness())
+    }
+
+    @Test
+    fun storm_bgBrightness_keepsPreviouslySavedValue() {
+        StormConfigStore(prefs).setBgBrightness(20)
+        assertEquals(20, StormConfigStore(prefs).getBgBrightness())
+    }
+
+    @Test
     fun storm_setBgBrightness_clampsToNormalMax() {
         val store = StormConfigStore(prefs)
         store.setBgBrightness(150)

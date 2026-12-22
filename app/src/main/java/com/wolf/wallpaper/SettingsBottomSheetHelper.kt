@@ -88,11 +88,11 @@ object SettingsBottomSheetHelper {
 
         val inflater = LayoutInflater.from(context)
 
-        heroImage.setImageResource(R.drawable.ic_storm)
+        heroImage.setImageResource(R.drawable.ic_thunderstorm)
         titleView.setText(R.string.storm_help_dialog_title)
         val features = listOf(
             HelpFeatureItem(
-                R.drawable.ic_storm,
+                R.drawable.ic_thunderstorm,
                 R.string.help_variable_title,
                 R.string.help_variable_desc
             ),

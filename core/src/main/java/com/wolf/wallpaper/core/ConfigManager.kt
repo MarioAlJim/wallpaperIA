@@ -86,7 +86,7 @@ class ConfigManager(context: Context) : ConfigProvider {
         const val DEFAULT_LIGHTNING_FLASH_ENABLED = true
         const val DEFAULT_CLOUD_FLASH_ENABLED = true
         const val DEFAULT_INTERACTIVE_LIGHTNING_ENABLED = true
-        const val DEFAULT_BG_BRIGHTNESS = 20
+        const val DEFAULT_BG_BRIGHTNESS = 100
 
         const val DEFAULT_SCREEN_DROPLETS_ENABLED = true
         const val DEFAULT_SCREEN_DROPLETS_SIZE = 50

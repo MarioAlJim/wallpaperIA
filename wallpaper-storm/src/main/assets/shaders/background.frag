@@ -275,12 +275,11 @@ void main() {
     vec4 texColorA = texture(uTexture, distortedUV);
     vec4 texColor = (uTransitionAlpha > 0.001) ? mix(texColorA, texture(uTextureNext, distortedUV), uTransitionAlpha) : texColorA;
 
-    // Calculate final alpha: solid backdrop in pure cloud mode; silhouette cutout in landscape mode
+    // Solid backdrop in pure cloud mode; in landscape mode only the image's own transparency is
+    // cut out. Never key on brightness: landscapes and gallery photos have legitimate white areas.
     float finalAlpha = 1.0;
     if (uIsCloudMode < 0.5) {
-        float luma = (texColor.r + texColor.g + texColor.b) / 3.0;
-        float alpha = smoothstep(0.96, 0.90, luma);
-        finalAlpha = min(texColor.a, alpha);
+        finalAlpha = texColor.a;
         if (finalAlpha <= 0.0) {
             discard;
         }
@@ -319,9 +318,7 @@ void main() {
         highp vec2 rimOffset = normalize(vec2(vScreenPos.x - uLightningPos.x, 1.2)) * 0.008;
         vec4 texAboveA = texture(uTexture, distortedUV + rimOffset);
         vec4 texAbove = (uTransitionAlpha > 0.001) ? mix(texAboveA, texture(uTextureNext, distortedUV + rimOffset), uTransitionAlpha) : texAboveA;
-        float lumaAbove = (texAbove.r + texAbove.g + texAbove.b) / 3.0;
-        float alphaAbove = smoothstep(0.96, 0.90, lumaAbove);
-        float rimMask = clamp(finalAlpha - alphaAbove, 0.0, 1.0);
+        float rimMask = clamp(finalAlpha - texAbove.a, 0.0, 1.0);
         rimColor = uFlashColor * uFlashIntensity * rimMask * 2.8;
     }
     finalColor += rimColor;

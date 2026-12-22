@@ -41,7 +41,7 @@ class QuickConfigManagerTest {
         override fun getWindLinesIntensity(): Int = mockWindLinesIntensity
         override fun isStormVariableEnabled(): Boolean = false
         override fun getLightningSpawnMode(): Int = 0
-        override fun getBgBrightness(): Int = 20
+        override fun getBgBrightness(): Int = 100
     }
 
     @Test
