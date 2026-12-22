@@ -232,6 +232,8 @@
     <string name="color_mixer_cancel">Cancel</string>
     <string name="help_button_dismiss">Got it</string>
     <string name="help_button_tutorial">Watch interactive tutorial</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_no_browser">No browser found to open the page</string>
     <string name="settings_subtitle">Interactive live wallpaper</string>
     <string name="settings_apply_wallpaper">Set wallpaper</string>
     <string name="touch_interaction_enabled">Enabled</string>

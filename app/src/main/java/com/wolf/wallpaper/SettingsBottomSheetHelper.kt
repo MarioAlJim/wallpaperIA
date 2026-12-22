@@ -1,6 +1,8 @@
 package com.wolf.wallpaper
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
@@ -11,6 +13,7 @@ import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +22,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -130,6 +134,9 @@ object SettingsBottomSheetHelper {
 
         closeBtn.setOnClickListener { dialog.dismiss() }
         dismissBtn.setOnClickListener { dialog.dismiss() }
+        view.findViewById<MaterialButton>(R.id.btnHelpPrivacy).setOnClickListener {
+            openPrivacyPolicy(context)
+        }
 
         if (onTutorialRequested != null) {
             tutorialBtn.visibility = View.VISIBLE
@@ -142,6 +149,16 @@ object SettingsBottomSheetHelper {
         }
 
         dialog.show()
+    }
+
+    /** Abre la política de privacidad en el navegador; la app no usa internet por sí misma. */
+    private fun openPrivacyPolicy(context: Context) {
+        val uri = Uri.parse(context.getString(R.string.privacy_policy_url))
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.privacy_policy_no_browser, Toast.LENGTH_LONG).show()
+        }
     }
 
     /**

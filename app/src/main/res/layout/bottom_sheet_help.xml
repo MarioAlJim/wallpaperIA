@@ -124,6 +124,17 @@
             android:textColor="@color/settings_accent_text"
             android:textSize="14sp"
             android:textStyle="bold" />
+
+        <!-- Enlace discreto a la política de privacidad (se abre en el navegador) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHelpPrivacy"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/privacy_policy"
+            android:textAllCaps="false"
+            android:textColor="@color/settings_text_secondary"
+            android:textSize="13sp" />
     </LinearLayout>
 
 </LinearLayout>

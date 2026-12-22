@@ -232,6 +232,9 @@
     <string name="color_mixer_cancel">Cancelar</string>
     <string name="help_button_dismiss">Entendido</string>
     <string name="help_button_tutorial">Ver tutorial interactivo</string>
+    <string name="privacy_policy">Política de privacidad</string>
+    <string name="privacy_policy_url" translatable="false">https://sites.google.com/view/storm-live-wallpaper-privacy</string>
+    <string name="privacy_policy_no_browser">No se encontró un navegador para abrir la página</string>
     <string name="settings_subtitle">Fondo de pantalla interactivo</string>
     <string name="settings_apply_wallpaper">Establecer fondo de pantalla</string>
     <string name="touch_interaction_enabled">Activado</string>
