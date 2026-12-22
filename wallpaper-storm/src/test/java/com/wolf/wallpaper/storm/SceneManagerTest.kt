@@ -8,6 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
 import org.junit.Test
+import kotlin.math.abs
+
 class SceneManagerTest {
 
     private val mockConfig = MockConfigProvider()
@@ -327,7 +329,7 @@ class SceneManagerTest {
             val initialX = initialXPositions[i]
             if (cloud.positionX < initialX) {
                 // If it wrapped, it must have exceeded maxBound and wrapped to -maxBound
-                val halfWidth = cloud.scale * 2.4f
+                val halfWidth = cloud.halfWidth
                 val maxBound = 0.5625f + halfWidth
                 assertTrue("Wrapped cloud should be on the left side", cloud.positionX <= -maxBound + 0.5f)
             } else {
@@ -347,7 +349,7 @@ class SceneManagerTest {
             val preX = currentXPositions[i]
             if (cloud.positionX > preX) {
                 // Wrapped, should be on the right side
-                val halfWidth = cloud.scale * 2.4f
+                val halfWidth = cloud.halfWidth
                 val maxBound = 0.5625f + halfWidth
                 assertTrue("Wrapped cloud should be on the right side", cloud.positionX >= maxBound - 0.5f)
             } else {
@@ -372,7 +374,7 @@ class SceneManagerTest {
         assertEquals(5, clouds.size)
 
         val cloud = clouds[0]
-        val halfWidth = cloud.scale * 2.4f
+        val halfWidth = cloud.halfWidth
         val maxBound = aspectRatio + halfWidth
 
         // Test 1: Force cloud out of bounds to the right
@@ -390,7 +392,7 @@ class SceneManagerTest {
         }
 
         // Test 2: Force cloud out of bounds to the left
-        val currentHalfWidth = cloud.scale * 2.4f
+        val currentHalfWidth = cloud.halfWidth
         val currentMaxBound = aspectRatio + currentHalfWidth
         cloud.positionX = -currentMaxBound - 2.0f
         // Update should trigger reset & wrap
@@ -1045,5 +1047,116 @@ class SceneManagerTest {
         }
         val minY = clouds.minOf { it.positionY }
         assertTrue("At least one cloud should be in the lower half in full cloud mode, was: $minY", minY < 0.20f)
+    }
+
+    // Runs a scene and checks on every frame that the promised number of clouds is on screen
+    private fun assertCloudsStayVisible(width: Int, height: Int, swipe: Boolean = false, windFlips: Boolean = false) {
+        val dt = 1f / 30f
+        for (count in 1..10) for (wind in intArrayOf(0, 25, 100)) for (dynamics in intArrayOf(0, 100)) for (background in 0..1) {
+            val config = MockConfigProvider().apply {
+                mockCloudDensity = count
+                mockWindIntensity = wind
+                mockWindDirection = if (count % 2 == 0) 2 else 0
+                mockCloudDynamicsSpeed = dynamics
+                mockBackgroundIndex = background
+                mockRainIntensity = 0
+                mockWindLinesEnabled = false
+            }
+            val scene = SceneManager(mockContext, config)
+            scene.onSurfaceChanged(width, height)
+            var swipeOffset = 0f
+            for (frame in 0 until 9000) {
+                if (swipe) {
+                    val target = if ((frame / 200) % 2 == 0) 1f else -1f
+                    swipeOffset += (target - swipeOffset) * 4f * dt
+                    scene.setCloudParallax(swipeOffset, 0f)
+                }
+                if (windFlips && frame % 1500 == 1499) config.mockWindDirection = 2 - config.mockWindDirection
+                scene.update(dt)
+                val visible = scene.countVisibleClouds()
+                assertTrue(
+                    "$visible of $count clouds visible at frame $frame (wind $wind, dynamics $dynamics, background $background)",
+                    visible >= SceneManager.minVisibleClouds(count)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun testMinVisibleClouds() {
+        assertEquals(listOf(0, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8), (0..10).map { SceneManager.minVisibleClouds(it) })
+    }
+
+    @Test
+    fun testCloudsStayVisible_portrait() = assertCloudsStayVisible(1080, 2400)
+
+    @Test
+    fun testCloudsStayVisible_landscape() = assertCloudsStayVisible(2400, 1080)
+
+    @Test
+    fun testCloudsStayVisible_whileSwiping() = assertCloudsStayVisible(1080, 2400, swipe = true)
+
+    @Test
+    fun testCloudsStayVisible_whenWindTurns() = assertCloudsStayVisible(1080, 2400, windFlips = true)
+
+    @Test
+    fun testCloudsKeepMovingAndNeverJumpOnScreen() {
+        val dt = 1f / 30f
+        for (count in intArrayOf(1, 2, 10)) {
+            val config = MockConfigProvider().apply {
+                mockCloudDensity = count
+                mockWindIntensity = 100
+                mockWindDirection = 2
+                mockRainIntensity = 0
+            }
+            val scene = SceneManager(mockContext, config)
+            scene.onSurfaceChanged(1080, 2400)
+            val lastX = HashMap<StormCloud, Float>()
+            val entries = HashSet<StormCloud>()
+            var arrivals = 0
+            for (frame in 0 until 9000) {
+                scene.update(dt)
+                for (cloud in scene.getClouds()) {
+                    val onScreen = abs(cloud.positionX) < 0.45f + cloud.halfWidth
+                    val previous = lastX.put(cloud, cloud.positionX)
+                    if (!onScreen) {
+                        entries.add(cloud)
+                        continue
+                    }
+                    if (entries.remove(cloud)) arrivals++
+                    if (previous != null) {
+                        val step = abs(cloud.positionX - previous)
+                        assertTrue("Cloud jumped $step on screen ($count clouds)", step < 0.04f)
+                    }
+                }
+            }
+            assertTrue("Clouds must keep passing by, only $arrivals came in ($count clouds)", arrivals >= 3 * count)
+        }
+    }
+
+    @Test
+    fun testCloudsSurviveComingBackIntoView() {
+        val scene = SceneManager(mockContext, mockConfig)
+        scene.onSurfaceChanged(1080, 2400)
+        scene.update(0.016f)
+        val before = scene.getClouds().map { Triple(it.id, it.positionX, it.opacity) }
+        assertEquals(5, scene.countVisibleClouds())
+
+        scene.onSurfaceChanged(1080, 2400)
+        assertEquals(before, scene.getClouds().map { Triple(it.id, it.positionX, it.opacity) })
+    }
+
+    @Test
+    fun testFewerCloudsKeepsTheVisibleOnes() {
+        mockConfig.mockWindIntensity = 100
+        for (attempt in 0 until 50) {
+            mockConfig.mockCloudDensity = 10
+            val scene = SceneManager(mockContext, mockConfig)
+            scene.onSurfaceChanged(1080, 2400)
+            repeat(900) { scene.update(1f / 30f) }
+            mockConfig.mockCloudDensity = 4
+            scene.update(1f / 30f)
+            assertTrue(scene.countVisibleClouds() >= 2)
+        }
     }
 }

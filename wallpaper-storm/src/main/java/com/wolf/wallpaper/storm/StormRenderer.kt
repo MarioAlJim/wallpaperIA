@@ -396,6 +396,10 @@ class StormRenderer(
             }
         }
 
+        sceneManager.setCloudParallax(
+            swipeOffset,
+            if (sceneManager.configProvider.isSunnyGyroEnabled()) sensorTiltX * 0.12f else 0f
+        )
         sceneManager.update(deltaTime)
     }
 
@@ -584,7 +588,6 @@ class StormRenderer(
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, noiseTexture)
         GLES30.glUniform1i(cloudNoiseTextureHandle, 1)
 
-        val gyroX = if (sceneManager.configProvider.isSunnyGyroEnabled()) sensorTiltX * 0.12f else 0f
         val gyroY = if (sceneManager.configProvider.isSunnyGyroEnabled()) sensorTiltY * 0.12f else 0f
 
         // Already sorted by depth in place by SceneManager.sortCloudsByDepth()
@@ -619,14 +622,10 @@ class StormRenderer(
             // Gyroscope depth-based parallax shift
             // Foreground clouds (z = 1.0) shift more; background clouds (z = 0.3) shift less
             val depthFactor = 0.2f + 0.8f * ((cloud.z - 0.3f) / 0.7f).coerceIn(0f, 1f)
-            val cloudGyroX = gyroX * depthFactor
             val cloudGyroY = gyroY * depthFactor
 
-            // Swipe parallax shift (moving in the same direction as the user's swipe/drag)
-            val maxSwipeShift = aspectRatio * 0.3f
-            val cloudSwipeX = -swipeOffset * maxSwipeShift * depthFactor
-
-            val posX = cloud.positionX + cloudGyroX + cloudSwipeX
+            // Gyroscope + swipe shift (moving in the same direction as the user's swipe/drag)
+            val posX = cloud.positionX + sceneManager.cloudShiftX(cloud)
             val posY = cloud.positionY + cloudGyroY
 
             val modelMatrix = scratchModelMatrix

@@ -23,6 +23,22 @@ class StormCloud(
     var targetOpacity: Float = opacity
     var isFadingOut: Boolean = false
 
+    // Drifting out for good: its replacement is already on the way in, so it is removed instead
+    // of wrapping around once it is off screen.
+    var isLeaving: Boolean = false
+
+    // Whether it was far enough into the screen in the last frame, tracked by SceneManager
+    var wasInView: Boolean = false
+
+    // Multiplier over the horizontal travel, set by SceneManager to keep enough clouds on screen
+    var travelScale: Float = 1.0f
+
+    // Half the width of the drawn quad, in screen units
+    val halfWidth: Float
+        get() = scale * HALF_WIDTH_PER_SCALE * aspectStretch
+
+    private var lastDynamicsSpeed = 1.0f
+
     var driftSpeed: Float = 0f
     var baseScale: Float = scale
     var basePositionY: Float = positionY
@@ -47,6 +63,10 @@ class StormCloud(
     private var isFlashActive = false
 
     companion object {
+        // The quad spans [-0.5, 0.5] and is drawn 2.4 times wider than the scale
+        const val HALF_WIDTH_PER_SCALE = 1.2f
+        private const val DRIFT_WIND_THRESHOLD = 0.1f
+
         private val FLASH_COLORS = arrayOf(
             floatArrayOf(1.0f, 1.0f, 1.0f),
             floatArrayOf(0.4f, 0.6f, 1.0f),
@@ -99,21 +119,13 @@ class StormCloud(
         val windFactorBreathing = 1.0f + abs(windSpeed) * 1.25f
         pulseTime += deltaTime * windFactorBreathing * 0.1f * dynamicsSpeed
         
-        val breathingFactor = (sin(pulseTime) + 1.0f) * 0.5f
-        val baseAmplitude = if (isFullCloudMode) 0.15f else 0.84375f
-        val amplitude = baseAmplitude * dynamicsSpeed
-        scale = if (onlyGrows) {
-            baseScale * (1.0f + breathingFactor * amplitude)
-        } else {
-            baseScale * (1.0f - breathingFactor * amplitude)
-        }
+        lastDynamicsSpeed = dynamicsSpeed
+        applyBreathing()
 
         // Subtle vertical Y axis movement based on dynamicsSpeed
         positionY = basePositionY + sin(pulseTime * 0.5f) * 0.12f * baseScale * dynamicsSpeed
 
-        val windThreshold = 0.1f
-        val driftInfluence = (1.0f - (abs(windSpeed) / windThreshold)).coerceIn(0f, 1f)
-        positionX += (windSpeed + (driftSpeed * driftInfluence)) * speedFactor * speedZFactor * deltaTime
+        positionX += netSpeed(windSpeed) * speedFactor * speedZFactor * travelScale * deltaTime
         
         // Smoothly transition opacity - decreased by 90% (base speed from 1.5f to 0.3375f) and scaled by dynamicsSpeed (min speed 20%)
         val activeFadeSpeed = 0.3375f * windFactorOpacity * (0.2f + 0.8f * dynamicsSpeed)
@@ -194,6 +206,23 @@ class StormCloud(
         }
     }
 
+    // Wind plus the cloud's own drift, which fades out as the wind picks up
+    fun netSpeed(windSpeed: Float): Float {
+        val driftInfluence = (1.0f - (abs(windSpeed) / DRIFT_WIND_THRESHOLD)).coerceIn(0f, 1f)
+        return windSpeed + driftSpeed * driftInfluence
+    }
+
+    private fun applyBreathing() {
+        val breathingFactor = (sin(pulseTime) + 1.0f) * 0.5f
+        val baseAmplitude = if (isFullCloudMode) 0.15f else 0.84375f
+        val amplitude = baseAmplitude * lastDynamicsSpeed
+        scale = if (onlyGrows) {
+            baseScale * (1.0f + breathingFactor * amplitude)
+        } else {
+            baseScale * (1.0f - breathingFactor * amplitude)
+        }
+    }
+
     override fun render() {
         // Rendering is coordinated by StormRenderer using the StormCloud attributes
     }
@@ -269,6 +298,8 @@ class StormCloud(
         targetOpacity = ((Random.nextFloat() * 0.3f + 0.55f) * 2.0f * (0.6f + 0.4f * z)).coerceAtMost(1.0f)
         opacity = targetOpacity
         isFadingOut = false
+        isLeaving = false
+        travelScale = 1.0f
 
         driftSpeed = Random.nextFloat() * 0.06f - 0.03f
         pulseTime = Random.nextFloat() * 10f
@@ -279,7 +310,9 @@ class StormCloud(
         }
     }
 
-    fun wrap(aspectRatio: Float, windSpeed: Float, textureCount: Int = 0) {
+    // Sends the cloud to just outside the edge it will drift in from. [shiftX] is the parallax
+    // offset it is drawn with.
+    fun wrap(aspectRatio: Float, windSpeed: Float, textureCount: Int = 0, shiftX: Float = 0f) {
         if (textureCount > 1) {
             // Pick a different texture to guarantee visual alternation across cycles
             textureIndex = (textureIndex + 1 + Random.nextInt(textureCount - 1)) % textureCount
@@ -291,13 +324,9 @@ class StormCloud(
         pulseTime = Random.nextFloat() * 10f
         onlyGrows = Random.nextBoolean()
 
-        val halfWidth = maxOf(scale, baseScale) * 2.4f * aspectStretch + 0.05f
-        val driftInfluence = (1.0f - (kotlin.math.abs(windSpeed) / 0.1f)).coerceIn(0f, 1f)
-        val netSpeed = windSpeed + (driftSpeed * driftInfluence)
-        positionX = if (netSpeed >= 0f) {
-            -aspectRatio - halfWidth
-        } else {
-            aspectRatio + halfWidth
-        }
+        // The breathing phase just changed: size it now so the edge below matches what is drawn
+        applyBreathing()
+        val offscreenX = aspectRatio + halfWidth
+        positionX = (if (netSpeed(windSpeed) >= 0f) -offscreenX else offscreenX) - shiftX
     }
 }

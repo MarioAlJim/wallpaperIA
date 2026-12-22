@@ -3,6 +3,7 @@ package com.wolf.wallpaper.storm
 import android.content.Context
 import com.wolf.wallpaper.core.ConfigProvider
 import com.wolf.wallpaper.storm.StormCloud
+import kotlin.math.abs
 import kotlin.random.Random
 
 class SceneManager(
@@ -21,8 +22,24 @@ class SceneManager(
         // Wind angle / cloud drift
         private const val MAX_WIND_ANGLE_DEGREES = 35f
         private const val MAX_CLOUD_WIND_SPEED = 0.15f
-        private const val CLOUD_WRAP_SCALE_FACTOR = 2.4f
-        private const val CLOUD_DRIFT_WIND_THRESHOLD = 0.1f
+        private const val CLOUD_WRAP_MARGIN = 0.02f
+
+        // Clouds on screen: with N clouds chosen, at least N - 2 (and never less than 1) stay visible
+        private const val MAX_HIDDEN_CLOUDS = 2
+        // Part of the drawn width that is solid cloud (the textures fade out towards the sides)
+        private const val CLOUD_BODY_FRACTION = 0.8f
+        // A cloud counts as visible when it covers this much of the screen width (or of its own, if smaller)
+        private const val CLOUD_VISIBLE_FRACTION = 0.3f
+        private const val CLOUD_VISIBLE_MIN_OPACITY = 0.4f
+        // Extra speed while a cloud is out of view, so it comes back sooner
+        private const val CLOUD_HIDDEN_SPEED_BOOST = 1.5f
+        // Distance to the edge (fraction of half the screen) over which a cloud that must stay slows down
+        private const val CLOUD_BRAKE_FRACTION = 0.5f
+        private const val CLOUD_TRAVEL_LERP_RATE = 3f
+        // Parallax: how far a full swipe moves the closest clouds (fraction of half the screen)
+        private const val CLOUD_SWIPE_SHIFT = 0.3f
+
+        fun minVisibleClouds(count: Int): Int = if (count <= 0) 0 else maxOf(1, count - MAX_HIDDEN_CLOUDS)
 
         // Wind lines
         private const val WIND_LINES_MIN_INTENSITY = 50
@@ -68,6 +85,9 @@ class SceneManager(
     private val rainProjectedXBuffer = FloatArray(MAX_RAIN_DROP_COUNT)
     private val windLines = mutableListOf<WindLine>()
     private var cloudsNeedSorting = true
+    private var targetCloudCount = 0
+    private var cloudSwipeOffset = 0f
+    private var cloudGyroX = 0f
     private var windLinesNeedSorting = true
     val lightnings = List(6) { Lightning() }
     val lightning: Lightning get() = lightnings[0]
@@ -160,11 +180,15 @@ class SceneManager(
     }
 
     fun onSurfaceChanged(width: Int, height: Int) {
+        // Also called every time the wallpaper comes back into view: with the same size the scene
+        // carries on where it was instead of forming all over again.
+        if (width == viewWidth && height == viewHeight) return
         viewWidth = width
         viewHeight = height
         aspectRatio = if (height > 0) width.toFloat() / height.toFloat() else 1.0f
         
         // Re-align objects to new aspect ratio coordinates
+        clouds.removeAll { it.isFadingOut || it.isLeaving }
         val textureCount = getCloudTextureCount()
         val count = clouds.size
         val isFullCloud = (configProvider.getBackgroundIndex() == 0)
@@ -196,7 +220,6 @@ class SceneManager(
                 isFullCloudMode = isFullCloud,
                 verticalT = verticalT
             )
-            clouds[i].opacity = 0f
         }
         cloudsNeedSorting = true
         val allowFallback = configProvider.getRainSpawnMode() != 1
@@ -306,15 +329,16 @@ class SceneManager(
                 flashFrequency,
                 flashColorIndex
             )
-            val halfWidth = maxOf(cloud.scale, cloud.baseScale) * CLOUD_WRAP_SCALE_FACTOR * cloud.aspectStretch + 0.1f
-            val maxBound = aspectRatio + halfWidth
-            if (cloud.positionX > maxBound || cloud.positionX < -maxBound) {
-                cloud.wrap(aspectRatio, windSpeed, textureCount = getCloudTextureCount())
+        }
+        keepCloudsOnScreen(deltaTime, windSpeed)
+        for (cloud in clouds) {
+            if (!cloud.isLeaving && isPastEdge(cloud)) {
+                cloud.wrap(aspectRatio, windSpeed, getCloudTextureCount(), cloudShiftX(cloud))
             }
         }
 
-        // Remove clouds that have finished fading out
-        clouds.removeAll { it.isFadingOut && it.opacity <= 0f }
+        // Remove clouds that have finished fading out or that left after being replaced
+        clouds.removeAll { (it.isFadingOut && it.opacity <= 0f) || (it.isLeaving && isPastEdge(it)) }
 
         // 2. Update Rain
         val allowFallback = configProvider.getRainSpawnMode() != 1
@@ -447,6 +471,108 @@ class SceneManager(
                 setupNextLightningDelay()
             }
         }
+    }
+
+    /** Swipe (-1..1) and tilt offsets the clouds are drawn with; set before [update]. */
+    fun setCloudParallax(swipeOffset: Float, gyroX: Float) {
+        cloudSwipeOffset = swipeOffset
+        cloudGyroX = gyroX
+    }
+
+    /** Horizontal parallax offset of a cloud: the closer it is, the more it moves. */
+    fun cloudShiftX(cloud: StormCloud): Float {
+        val depthFactor = 0.2f + 0.8f * ((cloud.z - 0.3f) / 0.7f).coerceIn(0f, 1f)
+        return (cloudGyroX - cloudSwipeOffset * aspectRatio * CLOUD_SWIPE_SHIFT) * depthFactor
+    }
+
+    // Farthest the drawn center can be from the middle of the screen with the cloud still in view
+    private fun visibleLimit(cloud: StormCloud): Float {
+        val body = cloud.halfWidth * CLOUD_BODY_FRACTION
+        return aspectRatio + body - 2f * minOf(aspectRatio, body) * CLOUD_VISIBLE_FRACTION
+    }
+
+    private fun isInView(cloud: StormCloud): Boolean =
+        abs(cloud.positionX + cloudShiftX(cloud)) <= visibleLimit(cloud) + 1e-4f
+
+    private fun isPastEdge(cloud: StormCloud): Boolean =
+        abs(cloud.positionX + cloudShiftX(cloud)) > aspectRatio + cloud.halfWidth + CLOUD_WRAP_MARGIN
+
+    private fun countsAsVisible(cloud: StormCloud): Boolean =
+        !cloud.isFadingOut && cloud.opacity >= CLOUD_VISIBLE_MIN_OPACITY && isInView(cloud)
+
+    /** Clouds a person can see right now: far enough into the screen and already formed. */
+    fun countVisibleClouds(): Int = clouds.count { countsAsVisible(it) }
+
+    /**
+     * Keeps at least [minVisibleClouds] on screen. Clouds near the edge slow down and wait there
+     * until another one has come in, and the ones out of view travel faster to come back sooner.
+     */
+    private fun keepCloudsOnScreen(deltaTime: Float, windSpeed: Float) {
+        val minVisible = minVisibleClouds(targetCloudCount)
+        // As of the previous frame, so a cloud that has just crossed the edge can still be held
+        var visibleCount = 0
+        for (cloud in clouds) {
+            if (cloud.wasInView && !cloud.isFadingOut && cloud.opacity >= CLOUD_VISIBLE_MIN_OPACITY) visibleCount++
+        }
+
+        var needsReplacement: StormCloud? = null
+        for (cloud in clouds) {
+            if (cloud.isFadingOut) {
+                cloud.travelScale = 1f
+                continue
+            }
+            val shift = cloudShiftX(cloud)
+            val limit = visibleLimit(cloud)
+            val counted = cloud.wasInView && cloud.opacity >= CLOUD_VISIBLE_MIN_OPACITY
+            val mustStay = cloud.wasInView && visibleCount - (if (counted) 1 else 0) < minVisible
+
+            var drawnX = cloud.positionX + shift
+            if (mustStay && abs(drawnX) > limit) {
+                drawnX = if (drawnX > 0f) limit else -limit
+                cloud.positionX = drawnX - shift
+            }
+            val inView = abs(drawnX) <= limit + 1e-4f
+            if (counted && !inView) visibleCount--
+            cloud.wasInView = inView
+
+            val isOutward = drawnX * cloud.netSpeed(windSpeed) > 0f
+            val brakeDistance = aspectRatio * CLOUD_BRAKE_FRACTION
+            val targetTravel = if (inView) {
+                val remaining = limit - abs(drawnX)
+                if (mustStay && isOutward && remaining < brakeDistance) {
+                    if (targetCloudCount == 1 && !cloud.isLeaving) needsReplacement = cloud
+                    remaining / brakeDistance
+                } else {
+                    1f
+                }
+            } else {
+                val hiddenPart = ((abs(drawnX) - limit) / (aspectRatio * CLOUD_VISIBLE_FRACTION)).coerceIn(0f, 1f)
+                1f + CLOUD_HIDDEN_SPEED_BOOST * hiddenPart
+            }
+            cloud.travelScale += (targetTravel - cloud.travelScale) * (CLOUD_TRAVEL_LERP_RATE * deltaTime).coerceAtMost(1f)
+        }
+
+        // With a single cloud there is no other one to take over: bring in a new one as it goes
+        needsReplacement?.let { replaceLeavingCloud(it, windSpeed) }
+    }
+
+    private fun replaceLeavingCloud(leaving: StormCloud, windSpeed: Float) {
+        leaving.isLeaving = true
+        val textureCount = getCloudTextureCount()
+        val cloud = StormCloud(leaving.id + 1, 0f, 0f, 0f, 0f, 0f, Random.nextInt(textureCount))
+        cloud.reset(
+            0f,
+            aspectRatio,
+            textureCount = textureCount,
+            layer = leaving.layerIndex,
+            subIndex = leaving.subLayerIndex,
+            totalLayers = NUM_CLOUD_LAYERS,
+            isFullCloudMode = leaving.isFullCloudMode,
+            verticalT = 0.5f
+        )
+        cloud.wrap(aspectRatio, windSpeed, textureCount, cloudShiftX(cloud))
+        clouds.add(cloud)
+        cloudsNeedSorting = true
     }
 
     fun getClouds(): List<StormCloud> = clouds
@@ -658,11 +784,16 @@ class SceneManager(
                 else -> (density / 100f * MAX_CLOUD_COUNT).toInt()
             }
         }.coerceIn(0, MAX_CLOUD_COUNT)
+        targetCloudCount = targetCount
         val textureCount = getCloudTextureCount()
         
         activeCloudsScratch.clear()
         fadingCloudsScratch.clear()
         for (cloud in clouds) {
+            if (cloud.isLeaving) {
+                cloud.isLeaving = false
+                cloud.isFadingOut = true
+            }
             if (cloud.isFadingOut) fadingCloudsScratch.add(cloud) else activeCloudsScratch.add(cloud)
         }
 
@@ -686,6 +817,14 @@ class SceneManager(
             }
         } else if (activeCloudsScratch.size > targetCount) {
             var excess = activeCloudsScratch.size - targetCount
+            // Drop the ones out of view first, so the ones that remain are on screen
+            for (i in activeCloudsScratch.indices.reversed()) {
+                if (excess > 0 && !isInView(activeCloudsScratch[i])) {
+                    activeCloudsScratch[i].isFadingOut = true
+                    activeCloudsScratch.removeAt(i)
+                    excess--
+                }
+            }
             for (i in activeCloudsScratch.indices.reversed()) {
                 if (excess > 0) {
                     activeCloudsScratch[i].isFadingOut = true
