@@ -17,9 +17,11 @@
     <path android:pathData="M34,70 A22,22 0 1,1 78,70 A22,22 0 1,1 34,70 Z">
         <aapt:attr name="android:fillColor">
             <gradient android:type="radial" android:centerX="56" android:centerY="70" android:gradientRadius="22">
-                <item android:offset="0.0" android:color="#4DFFC94A" />
-                <item android:offset="0.45" android:color="#1FFFC94A" />
-                <item android:offset="1.0" android:color="#00FFC94A" />
+                <item android:offset="0.0" android:color="#94FFBD44" />
+                <item android:offset="0.545" android:color="#49FFBD44" />
+                <item android:offset="0.73" android:color="#37FFBD44" />
+                <item android:offset="0.91" android:color="#1AFFBD44" />
+                <item android:offset="1.0" android:color="#00FFBD44" />
             </gradient>
         </aapt:attr>
     </path>
