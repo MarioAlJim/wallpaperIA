@@ -70,19 +70,20 @@ object SettingsSwitchHelper {
 
         updateVisuals(currentState)
 
-        val toggle = {
-            currentState = !currentState
-            switch?.isChecked = currentState
-            updateVisuals(currentState)
-            onCheckedChanged(currentState)
+        fun apply(checked: Boolean) {
+            if (checked == currentState) return
+            currentState = checked
+            updateVisuals(checked)
+            onCheckedChanged(checked)
         }
 
-        row.setOnClickListener { toggle() }
+        // El valor siempre viene de la configuración, no del estado guardado de la vista.
+        switch?.isSaveEnabled = false
+        // Escucha el cambio y no el toque: el interruptor también se puede deslizar.
+        switch?.setOnCheckedChangeListener { _, checked -> apply(checked) }
 
-        switch?.setOnClickListener {
-            currentState = switch.isChecked
-            updateVisuals(currentState)
-            onCheckedChanged(currentState)
+        row.setOnClickListener {
+            if (switch != null) switch.isChecked = !currentState else apply(!currentState)
         }
     }
 

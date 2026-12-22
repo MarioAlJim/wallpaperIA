@@ -1,16 +1,17 @@
-<!-- Simple "tap" glyph (a fingertip dot with one ripple ring) - hand-built from plain circle
-     arcs rather than a recalled icon-set path, used for the "Interacción" section badge. -->
+<!-- Tap: a fingertip dot with one ripple ring. Used for the "Interacción" section badge. Stroke style: 2 px, round caps and joins, like the rest of the set. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
   <path
-      android:fillColor="#FFFFFFFF"
-      android:pathData="M9.5,12a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0"/>
-  <path
       android:fillColor="#00000000"
       android:strokeColor="#FFFFFFFF"
-      android:strokeWidth="1.6"
-      android:pathData="M6,12a6,6 0 1,0 12,0a6,6 0 1,0 -12,0"/>
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M5.5,12a6.5,6.5 0 1,0 13,0a6.5,6.5 0 1,0 -13,0"/>
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M9.5,12a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0"/>
 </vector>

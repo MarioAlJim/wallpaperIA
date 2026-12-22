@@ -30,4 +30,17 @@
     <color name="settings_on_accent">#FFFFFF</color>
     <color name="settings_accent_ripple">#2218BFD1</color>
     <color name="settings_section_warning">#C8600F</color>
+
+    <!-- Section badges and brightness -->
+    <color name="settings_badge_clouds_bg">#F3E5F5</color>
+    <color name="settings_badge_clouds_fg">#7B1FA2</color>
+    <color name="settings_badge_rain_bg">#E1F0FC</color>
+    <color name="settings_badge_rain_fg">#1565C0</color>
+    <color name="settings_badge_lightning_bg">#FFF4D6</color>
+    <color name="settings_badge_lightning_fg">#9A5B00</color>
+    <color name="settings_badge_background_bg">#FBE9E7</color>
+    <color name="settings_badge_background_fg">#C43E14</color>
+    <color name="settings_badge_performance_bg">#E8F5E9</color>
+    <color name="settings_badge_performance_fg">#2E7D32</color>
+    <color name="settings_fx_brightness">#9A5B00</color>
 </resources>

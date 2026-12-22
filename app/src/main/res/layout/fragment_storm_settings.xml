@@ -39,7 +39,7 @@
                         app:cardCornerRadius="18dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
-                        app:cardBackgroundColor="#F3E5F5"
+                        app:cardBackgroundColor="@color/settings_badge_clouds_bg"
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true">
                         <ImageView
@@ -48,7 +48,7 @@
                             android:layout_height="20dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_cloud"
-                            app:tint="#8A2BE2" />
+                            app:tint="@color/settings_badge_clouds_fg" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <LinearLayout
@@ -262,6 +262,7 @@
                         android:id="@+id/rowWindLines"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                         android:layout_marginTop="16dp"
                         android:layout_marginBottom="12dp"
                         android:background="?android:attr/selectableItemBackground"
@@ -315,17 +316,22 @@
                             android:id="@+id/statusWindLines"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
+                            android:layout_toStartOf="@+id/switchWindLines"
+                            android:layout_marginEnd="8dp"
                             android:layout_centerVertical="true"
                             android:text="@string/touch_interaction_disabled"
                             android:textColor="@color/settings_text_muted"
                             android:textSize="12sp"
                             android:textStyle="bold" />
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchWindLines"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:visibility="gone" />
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            app:showText="false"
+                            android:textOn=""
+                            android:textOff="" />
                     </RelativeLayout>
 
                     <!-- Intensidad de LÃ­neas de Viento Slider -->
@@ -473,7 +479,7 @@
                         app:cardCornerRadius="18dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
-                        app:cardBackgroundColor="#E0F7FA"
+                        app:cardBackgroundColor="@color/settings_badge_rain_bg"
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true">
                         <ImageView
@@ -482,7 +488,7 @@
                             android:layout_height="20dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_rain"
-                            app:tint="#1E90FF" />
+                            app:tint="@color/settings_badge_rain_fg" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <LinearLayout
@@ -772,6 +778,7 @@
                         android:id="@+id/rowScreenDroplets"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                         android:layout_marginBottom="12dp"
                         android:background="?android:attr/selectableItemBackground"
                         android:clickable="true"
@@ -824,17 +831,22 @@
                             android:id="@+id/statusScreenDroplets"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
+                            android:layout_toStartOf="@+id/switchScreenDroplets"
+                            android:layout_marginEnd="8dp"
                             android:layout_centerVertical="true"
                             android:text="@string/touch_interaction_disabled"
                             android:textColor="@color/settings_text_muted"
                             android:textSize="12sp"
                             android:textStyle="bold" />
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchScreenDroplets"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:visibility="gone" />
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            app:showText="false"
+                            android:textOn=""
+                            android:textOff="" />
                     </RelativeLayout>
 
                     <!-- Gotas en Pantalla Size Slider -->
@@ -930,7 +942,7 @@
                         app:cardCornerRadius="18dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
-                        app:cardBackgroundColor="#FFFDE7"
+                        app:cardBackgroundColor="@color/settings_badge_lightning_bg"
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true">
                         <ImageView
@@ -939,7 +951,7 @@
                             android:layout_height="20dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_lightning"
-                            app:tint="#FFD700" />
+                            app:tint="@color/settings_badge_lightning_fg" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <LinearLayout
@@ -1391,6 +1403,7 @@
                         android:id="@+id/rowCloudFlash"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                         android:layout_marginTop="8dp"
                         android:layout_marginBottom="8dp"
                         android:background="?android:attr/selectableItemBackground"
@@ -1432,18 +1445,22 @@
                             android:id="@+id/statusCloudFlash"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
+                            android:layout_toStartOf="@+id/switchCloudFlash"
+                            android:layout_marginEnd="8dp"
                             android:layout_centerVertical="true"
                             android:text="@string/touch_interaction_disabled"
                             android:textColor="@color/settings_text_muted"
                             android:textSize="12sp"
                             android:textStyle="bold" />
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchCloudFlash"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:visibility="gone"
-                            android:checked="true" />
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            app:showText="false"
+                            android:textOn=""
+                            android:textOff="" />
                     </RelativeLayout>
 
                     <TextView
@@ -1459,6 +1476,7 @@
                         android:id="@+id/rowLightningFlash"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                         android:layout_marginTop="8dp"
                         android:layout_marginBottom="8dp"
                         android:background="?android:attr/selectableItemBackground"
@@ -1500,18 +1518,22 @@
                             android:id="@+id/statusLightningFlash"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
+                            android:layout_toStartOf="@+id/switchLightningFlash"
+                            android:layout_marginEnd="8dp"
                             android:layout_centerVertical="true"
                             android:text="@string/touch_interaction_disabled"
                             android:textColor="@color/settings_text_muted"
                             android:textSize="12sp"
                             android:textStyle="bold" />
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchLightningFlash"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:visibility="gone"
-                            android:checked="true" />
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            app:showText="false"
+                            android:textOn=""
+                            android:textOff="" />
                     </RelativeLayout>
 
                     <TextView
@@ -1527,6 +1549,7 @@
                         android:id="@+id/rowInteractiveLightning"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                         android:layout_marginTop="8dp"
                         android:layout_marginBottom="8dp"
                         android:background="?android:attr/selectableItemBackground"
@@ -1568,18 +1591,22 @@
                             android:id="@+id/statusInteractiveLightning"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
+                            android:layout_toStartOf="@+id/switchInteractiveLightning"
+                            android:layout_marginEnd="8dp"
                             android:layout_centerVertical="true"
                             android:text="@string/touch_interaction_disabled"
                             android:textColor="@color/settings_text_muted"
                             android:textSize="12sp"
                             android:textStyle="bold" />
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchInteractiveLightning"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:visibility="gone"
-                            android:checked="true" />
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            app:showText="false"
+                            android:textOn=""
+                            android:textOff="" />
                     </RelativeLayout>
 
                     <TextView
@@ -1628,7 +1655,7 @@
                         app:cardCornerRadius="18dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
-                        app:cardBackgroundColor="#FBE9E7"
+                        app:cardBackgroundColor="@color/settings_badge_background_bg"
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true">
                         <ImageView
@@ -1637,7 +1664,7 @@
                             android:layout_height="20dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_background"
-                            app:tint="#FF4500" />
+                            app:tint="@color/settings_badge_background_fg" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <LinearLayout
@@ -1802,7 +1829,7 @@
                         app:cardCornerRadius="18dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
-                        app:cardBackgroundColor="#E8F5E9"
+                        app:cardBackgroundColor="@color/settings_badge_performance_bg"
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true">
                         <ImageView
@@ -1810,8 +1837,8 @@
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_bolt"
-                            app:tint="#2E7D32" />
+                            android:src="@drawable/ic_speed"
+                            app:tint="@color/settings_badge_performance_fg" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <LinearLayout

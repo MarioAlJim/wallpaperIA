@@ -97,7 +97,7 @@ object SettingsBottomSheetHelper {
                 R.string.help_variable_desc
             ),
             HelpFeatureItem(
-                R.drawable.ic_bolt,
+                R.drawable.ic_sun,
                 R.string.help_brightness_title,
                 R.string.help_brightness_desc
             ),

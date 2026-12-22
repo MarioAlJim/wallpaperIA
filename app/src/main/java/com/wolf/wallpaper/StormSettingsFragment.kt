@@ -34,7 +34,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.switchmaterial.SwitchMaterial
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.wolf.wallpaper.core.ConfigManager
 import com.wolf.wallpaper.core.CustomColor
 import com.wolf.wallpaper.core.DevicePerformance
@@ -217,7 +217,7 @@ class StormSettingsFragment : Fragment() {
         }
 
         val rowWindLines = view.findViewById<View>(R.id.rowWindLines)
-        val switchWindLines = view.findViewById<SwitchMaterial>(R.id.switchWindLines)
+        val switchWindLines = view.findViewById<MaterialSwitch>(R.id.switchWindLines)
         val statusWindLines = view.findViewById<TextView>(R.id.statusWindLines)
         val iconWindLines = view.findViewById<ImageView>(R.id.iconWindLines)
         val cardIconWindLines = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardIconWindLines)
@@ -251,7 +251,7 @@ class StormSettingsFragment : Fragment() {
         }
 
         val rowScreenDroplets = view.findViewById<View>(R.id.rowScreenDroplets)
-        val switchScreenDroplets = view.findViewById<SwitchMaterial>(R.id.switchScreenDroplets)
+        val switchScreenDroplets = view.findViewById<MaterialSwitch>(R.id.switchScreenDroplets)
         val statusScreenDroplets = view.findViewById<TextView>(R.id.statusScreenDroplets)
         val iconScreenDroplets = view.findViewById<ImageView>(R.id.iconScreenDroplets)
         val cardIconScreenDroplets = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardIconScreenDroplets)
@@ -299,7 +299,7 @@ class StormSettingsFragment : Fragment() {
         }
 
         val rowCloudFlash = view.findViewById<View>(R.id.rowCloudFlash)
-        val switchCloudFlash = view.findViewById<SwitchMaterial>(R.id.switchCloudFlash)
+        val switchCloudFlash = view.findViewById<MaterialSwitch>(R.id.switchCloudFlash)
         val statusCloudFlash = view.findViewById<TextView>(R.id.statusCloudFlash)
         val iconCloudFlash = view.findViewById<ImageView>(R.id.iconCloudFlash)
         val cardIconCloudFlash = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardIconCloudFlash)
@@ -318,7 +318,7 @@ class StormSettingsFragment : Fragment() {
         }
 
         val rowLightningFlash = view.findViewById<View>(R.id.rowLightningFlash)
-        val switchLightningFlash = view.findViewById<SwitchMaterial>(R.id.switchLightningFlash)
+        val switchLightningFlash = view.findViewById<MaterialSwitch>(R.id.switchLightningFlash)
         val statusLightningFlash = view.findViewById<TextView>(R.id.statusLightningFlash)
         val iconLightningFlash = view.findViewById<ImageView>(R.id.iconLightningFlash)
         val cardIconLightningFlash = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardIconLightningFlash)
@@ -337,7 +337,7 @@ class StormSettingsFragment : Fragment() {
         }
 
         val rowInteractiveLightning = view.findViewById<View>(R.id.rowInteractiveLightning)
-        val switchInteractiveLightning = view.findViewById<SwitchMaterial>(R.id.switchInteractiveLightning)
+        val switchInteractiveLightning = view.findViewById<MaterialSwitch>(R.id.switchInteractiveLightning)
         val statusInteractiveLightning = view.findViewById<TextView>(R.id.statusInteractiveLightning)
         val iconInteractiveLightning = view.findViewById<ImageView>(R.id.iconInteractiveLightning)
         val cardIconInteractiveLightning = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardIconInteractiveLightning)
