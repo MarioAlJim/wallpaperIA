@@ -26,7 +26,6 @@
     <string name="rain_speed_label">Rain speed</string>
     <string name="settings_title">Live wallpaper settings</string>
     <string name="settings_title_storm">Storm settings</string>
-    <string name="storm_5_nubes">5 clouds</string>
     <string name="storm_activa_o_desactiva_los_destellos_y">Clouds light up from the inside now and then.</string>
     <string name="storm_activa_o_desactiva_los_destellos_y_1">The whole screen lights up when lightning strikes.</string>
     <string name="storm_ajusta_el_dimetro_del_efecto_lente">How big the droplets on the glass are.</string>
@@ -296,8 +295,6 @@
     <string name="help_background_desc">What is behind the storm: only clouds, a landscape or your own photo.</string>
     <string name="picker_color_subtitle">Choose a color and see how it looks</string>
     <string name="picker_option_subtitle">Choose an option and see how it looks</string>
-    <string name="picker_option_title">Choose an option</string>
-    <string name="picker_tap_to_change">Tap to change</string>
     <string name="tutorial_skip">Skip tutorial</string>
     <string name="tutorial_step_counter">Step %1$d of %2$d</string>
     <string name="tutorial_next">Next</string>

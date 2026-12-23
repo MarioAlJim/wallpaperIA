@@ -1,6 +1,7 @@
 package com.wolf.wallpaper
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -55,6 +56,13 @@ class StormSettingsFragment : Fragment() {
     private val bgSaveExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var prefsRefreshPending = false
+
+    // The previews are small dark screens in both themes, so white rain and lightning stay visible
+    private val previewContext: Context by lazy {
+        val config = Configuration(resources.configuration)
+        config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
+        requireContext().createConfigurationContext(config)
+    }
     private val prefsChangeListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         val currentView = view ?: return@OnSharedPreferenceChangeListener
         if (prefsRefreshPending) return@OnSharedPreferenceChangeListener
@@ -130,41 +138,28 @@ class StormSettingsFragment : Fragment() {
         val cloudDynamicsOptions = resources.getStringArray(R.array.cloud_dynamics_options)
         val cloudDynamicsValues = intArrayOf(0, 25, 50, 75, 100)
         val initialCloudDynamicsIndex = SettingsCardSelectorHelper.closestValueIndex(cloudDynamicsValues, configManager.getCloudDynamicsSpeed())
-        val textViewCloudDynamicsSpeedValue = view.findViewById<TextView>(R.id.textViewCloudDynamicsSpeedValue)
-        textViewCloudDynamicsSpeedValue?.text = cloudDynamicsOptions.getOrNull(initialCloudDynamicsIndex) ?: "Extremo"
         setupDropdown(view, R.id.spinnerCloudDynamicsSpeed, cloudDynamicsOptions, initialCloudDynamicsIndex) { position ->
             configManager.setCloudDynamicsSpeed(cloudDynamicsValues[position])
-            textViewCloudDynamicsSpeedValue?.text = cloudDynamicsOptions[position]
             updateSummaries(view)
         }
 
         val dropletsSizeOptions = resources.getStringArray(R.array.droplets_size_options)
         val dropletsSizeValues = intArrayOf(10, 55, 100, 150, 200)
         val initialDropletsSizeIndex = SettingsCardSelectorHelper.closestValueIndex(dropletsSizeValues, configManager.getScreenDropletsSize())
-        val textViewScreenDropletsSizeValue = view.findViewById<TextView>(R.id.textViewScreenDropletsSizeValue)
-        textViewScreenDropletsSizeValue?.text = dropletsSizeOptions.getOrNull(initialDropletsSizeIndex) ?: "Medianas"
         setupDropdown(view, R.id.spinnerScreenDropletsSize, dropletsSizeOptions, initialDropletsSizeIndex) { position ->
             configManager.setScreenDropletsSize(dropletsSizeValues[position])
-            textViewScreenDropletsSizeValue?.text = dropletsSizeOptions[position]
             updateSummaries(view)
         }
 
         val lightningDurationOptions = resources.getStringArray(R.array.lightning_duration_options)
         val lightningDurationValues = intArrayOf(0, 25, 50, 75, 100)
         val initialLightningDurationIndex = SettingsCardSelectorHelper.closestValueIndex(lightningDurationValues, configManager.getLightningDuration())
-        val textViewLightningDurationValue = view.findViewById<TextView>(R.id.textViewLightningDurationValue)
-        textViewLightningDurationValue?.text = lightningDurationOptions.getOrNull(initialLightningDurationIndex) ?: "Normal"
         setupDropdown(view, R.id.spinnerLightningDuration, lightningDurationOptions, initialLightningDurationIndex) { position ->
             configManager.setLightningDuration(lightningDurationValues[position])
-            textViewLightningDurationValue?.text = lightningDurationOptions[position]
             updateSummaries(view)
         }
 
-        val backgroundModes = resources.getStringArray(R.array.background_modes)
-        setupDropdown(view, R.id.spinnerBackgroundMode, backgroundModes, configManager.getBackgroundIndex()) { position ->
-            configManager.setBackgroundIndex(position)
-            updateCustomBackgroundViewsVisibility(view, position)
-        }
+        bindBackgroundMode(view)
 
         view.findViewById<Button>(R.id.btnSelectCustomBg)?.setOnClickListener {
             pickImageLauncher.launch("image/*")
@@ -183,13 +178,33 @@ class StormSettingsFragment : Fragment() {
         DevicePerformance.addListener(tierListener)
     }
 
+    private fun bindBackgroundMode(view: View) {
+        val container = view.findViewById<LinearLayout>(R.id.spinnerBackgroundMode) ?: return
+        val selector = SettingsCardSelectorHelper.populate(
+            context = requireContext(),
+            container = container,
+            options = resources.getStringArray(R.array.background_modes),
+            selectedIndex = configManager.getBackgroundIndex(),
+            widePreview = true,
+            previewFactory = { index ->
+                ImageView(requireContext()).also { if (index != CUSTOM_BACKGROUND_INDEX) loadBackgroundPreview(it, index) }
+            }
+        ) { position ->
+            configManager.setBackgroundIndex(position)
+            updateCustomBackgroundViewsVisibility(view, position)
+            updateSummaries(view)
+        }
+        // The photo can change while its card stays the same
+        (selector.previews[CUSTOM_BACKGROUND_INDEX] as ImageView).let { loadBackgroundPreview(it, CUSTOM_BACKGROUND_INDEX) }
+    }
+
+    private fun offeredFps(): List<Int> = ConfigManager.FPS_OPTIONS.filter { it <= DevicePerformance.spec.maxFps }
+
     // Frame rate capped at 60 FPS, or less on slower phones; battery saver forces 30 FPS.
     private fun bindFrameRate(view: View) {
         val names = resources.getStringArray(R.array.frame_rate_options)
-        val offered = ConfigManager.FPS_OPTIONS.indices
-            .filter { ConfigManager.FPS_OPTIONS[it] <= DevicePerformance.spec.maxFps }
-        val values = offered.map { ConfigManager.FPS_OPTIONS[it] }
-        val options = offered.map { names[it] }.toTypedArray()
+        val values = offeredFps()
+        val options = values.map { names[ConfigManager.FPS_OPTIONS.indexOf(it)] }.toTypedArray()
         setupDropdown(view, R.id.spinnerFrameRate, options, values.indexOf(configManager.getTargetFps())) { position ->
             configManager.setTargetFps(values[position])
             updateSummaries(view)
@@ -206,13 +221,10 @@ class StormSettingsFragment : Fragment() {
         val cloudOptions = resources.getStringArray(R.array.cloud_options).copyOf(offeredClouds).requireNoNulls()
         val initialCloudIndex = getClosestCloudOptionIndex(configManager.getCloudDensity())
 
-        val textViewCloudDensityValue = view.findViewById<TextView>(R.id.textViewCloudDensityValue)
-        textViewCloudDensityValue?.text = cloudOptions.getOrNull(initialCloudIndex) ?: "5 nubes"
 
         setupDropdown(view, R.id.spinnerCloudDensity, cloudOptions, initialCloudIndex) { position ->
             val count = cloudCounts[position]
             configManager.setCloudDensity(count)
-            textViewCloudDensityValue?.text = cloudOptions[position]
             updateSummaries(view)
         }
 
@@ -242,11 +254,8 @@ class StormSettingsFragment : Fragment() {
         val windLinesOptions = resources.getStringArray(R.array.wind_lines_options)
         val windLinesValues = intArrayOf(0, 25, 50, 75, 100)
         val initialWindLinesIndex = SettingsCardSelectorHelper.closestValueIndex(windLinesValues, configManager.getWindLinesIntensity())
-        val textViewWindLinesIntensityValue = view.findViewById<TextView>(R.id.textViewWindLinesIntensityValue)
-        textViewWindLinesIntensityValue?.text = windLinesOptions.getOrNull(initialWindLinesIndex) ?: "Normal"
         setupDropdown(view, R.id.spinnerWindLinesIntensity, windLinesOptions, initialWindLinesIndex) { position ->
             configManager.setWindLinesIntensity(windLinesValues[position])
-            textViewWindLinesIntensityValue?.text = windLinesOptions[position]
             updateSummaries(view)
         }
 
@@ -277,24 +286,18 @@ class StormSettingsFragment : Fragment() {
         val freqValues = intArrayOf(12, 31, 62, 87, 100)
 
         val initialLightningFreqIndex = getClosestFrequencyOptionIndex(configManager.getLightningFrequency())
-        val textViewLightningFrequencyValue = view.findViewById<TextView>(R.id.textViewLightningFrequencyValue)
-        textViewLightningFrequencyValue?.text = freqOptions.getOrNull(initialLightningFreqIndex) ?: "Medio"
 
         setupDropdown(view, R.id.spinnerLightningFrequency, freqOptions, initialLightningFreqIndex) { position ->
             val value = freqValues[position]
             configManager.setLightningFrequency(value)
-            textViewLightningFrequencyValue?.text = freqOptions[position]
             updateSummaries(view)
         }
 
         val initialCloudFlashIndex = getClosestFrequencyOptionIndex(configManager.getCloudFlashFrequency())
-        val textViewCloudFlashFrequencyValue = view.findViewById<TextView>(R.id.textViewCloudFlashFrequencyValue)
-        textViewCloudFlashFrequencyValue?.text = freqOptions.getOrNull(initialCloudFlashIndex) ?: "Medio"
 
         setupDropdown(view, R.id.spinnerCloudFlashFrequency, freqOptions, initialCloudFlashIndex) { position ->
             val value = freqValues[position]
             configManager.setCloudFlashFrequency(value)
-            textViewCloudFlashFrequencyValue?.text = freqOptions[position]
             updateSummaries(view)
         }
 
@@ -434,83 +437,61 @@ class StormSettingsFragment : Fragment() {
         else -> "#FFFFFF"
     }
 
-    /** Builds the `spinnerBackgroundMode` preview (thumbnail ImageView instead of a Canvas-drawn StormCardPreviewView). */
-    private fun buildBackgroundPreviewImage(optionIndex: Int): ImageView {
-        val previewImage = ImageView(requireContext()).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            clipToOutline = true
+    /** Shows the thumbnail of a background, decoded off the main thread the first time. */
+    private fun loadBackgroundPreview(preview: ImageView, optionIndex: Int) {
+        val appContext = requireContext().applicationContext
+        val photo = File(appContext.filesDir, "custom_background.png")
+        if (optionIndex == CUSTOM_BACKGROUND_INDEX && !photo.exists()) {
+            preview.scaleType = ImageView.ScaleType.CENTER
+            preview.setImageResource(R.drawable.ic_background)
+            return
         }
-
-        val bgPath = when (optionIndex) {
+        val path = when (optionIndex) {
             0 -> "background/cloud_bg_01.jpg"
             1 -> "background/background.jpg"
-            2 -> "background/background_02.webp"
-            3 -> "background/background_03.webp"
-            4 -> "background/background_04.webp"
-            5 -> "background/background_05.webp"
-            6 -> "background/background_06.webp"
-            7 -> "background/background_07.webp"
-            8 -> "custom"
-            else -> "black"
+            CUSTOM_BACKGROUND_INDEX -> photo.absolutePath
+            else -> "background/background_0$optionIndex.webp"
+        }
+        val cacheKey = if (optionIndex == CUSTOM_BACKGROUND_INDEX) "${path}_${photo.lastModified()}" else path
+        fun show(bitmap: Bitmap) {
+            preview.scaleType = ImageView.ScaleType.CENTER_CROP
+            preview.setImageBitmap(bitmap)
         }
 
-        if (bgPath == "black") {
-            previewImage.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.settings_card_bg_alt3))
-        } else if (bgPath == "custom") {
-            val customBgFile = File(requireContext().filesDir, "custom_background.png")
-            if (customBgFile.exists()) {
-                val path = customBgFile.absolutePath
-                val cacheKey = "${path}_${customBgFile.lastModified()}"
-                var bitmap = backgroundBitmapCache.get(cacheKey)
-                if (bitmap == null) {
-                    bitmap = loadThumbnailFromAsset(requireContext(), path, 38.dpToPx(), 50.dpToPx())
-                    if (bitmap != null) {
-                        backgroundBitmapCache.put(cacheKey, bitmap)
-                    }
-                }
-                previewImage.setImageBitmap(bitmap)
-            } else {
-                previewImage.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.settings_card_bg_alt))
+        preview.tag = cacheKey
+        backgroundBitmapCache.get(cacheKey)?.let { show(it); return }
+        val width = 100.dpToPx()
+        val height = 72.dpToPx()
+        bgSaveExecutor.execute {
+            val bitmap = loadThumbnailFromAsset(appContext, path, width, height) ?: return@execute
+            mainHandler.post {
+                if (view == null) return@post
+                backgroundBitmapCache.put(cacheKey, bitmap)
+                if (preview.tag == cacheKey) show(bitmap)
             }
-        } else {
-            var bitmap = backgroundBitmapCache.get(bgPath)
-            if (bitmap == null) {
-                bitmap = loadThumbnailFromAsset(requireContext(), bgPath, 38.dpToPx(), 50.dpToPx())
-                if (bitmap != null) {
-                    backgroundBitmapCache.put(bgPath, bitmap)
-                }
-            }
-            previewImage.setImageBitmap(bitmap)
         }
-        return previewImage
     }
 
     private fun populateCardSelector(parent: View, container: LinearLayout, options: Array<String>, initialIndex: Int, onSelected: (Int) -> Unit) {
-        val containerId = container.id
         val activeRainColor = rainColorInt(configManager.getRainColorIndex())
         val activeLightningColor = lightningColorInt(configManager.getLightningColorIndex())
+        val activeFlashColor = lightningColorInt(configManager.getCloudFlashColorIndex())
         val activeWindDir = configManager.getWindDirection()
 
-        val isTextOnly = containerId == R.id.spinnerLightningFrequency || containerId == R.id.spinnerCloudFlashFrequency ||
-            containerId == R.id.spinnerFrameRate
-
-        SettingsCardSelectorHelper.populate(
+        val selector = SettingsCardSelectorHelper.populate(
             context = requireContext(),
             container = container,
             options = options,
             selectedIndex = initialIndex,
-            title = null,
-            subtitle = null,
-            previewFactory = if (isTextOnly) null else { index ->
-                if (containerId != R.id.spinnerBackgroundMode) {
-                    StormCardPreviewView(requireContext(), containerId, index, activeRainColor, activeWindDir, activeLightningColor)
-                } else {
-                    buildBackgroundPreviewImage(index)
-                }
+            previewFactory = { index ->
+                StormCardPreviewView(previewContext, container.id, index, activeRainColor, activeWindDir, activeLightningColor, activeFlashColor)
             }
         ) { position ->
             onSelected(position)
             updateSummaries(parent)
+        }
+        for (preview in selector.previews) {
+            (preview as? StormCardPreviewView)?.updateConfig(activeRainColor, activeWindDir, activeLightningColor, activeFlashColor)
         }
     }
 
@@ -706,6 +687,7 @@ class StormSettingsFragment : Fragment() {
                     configManager.setBackgroundIndex(8)
                     view?.let {
                         updateCustomBackgroundViewsVisibility(it, 8)
+                        bindBackgroundMode(it)
                         refreshStormCardPreviews(it)
                         updateSummaries(it)
                     }
@@ -1103,6 +1085,7 @@ class StormSettingsFragment : Fragment() {
 
     private companion object {
         const val LOCKED_ALPHA = 0.6f
+        const val CUSTOM_BACKGROUND_INDEX = 8
 
         /** Settings that the variable storm changes by itself. */
         val STORM_VARIABLE_CONTROLS = intArrayOf(
@@ -1128,13 +1111,15 @@ class StormSettingsFragment : Fragment() {
         val optionIndex: Int,
         var activeRainColor: Int,
         var activeWindDir: Int,
-        var activeLightningColor: Int
+        var activeLightningColor: Int,
+        var activeFlashColor: Int
     ) : View(context) {
 
-        fun updateConfig(rainColor: Int, windDir: Int, lightningColor: Int) {
+        fun updateConfig(rainColor: Int, windDir: Int, lightningColor: Int, flashColor: Int) {
             this.activeRainColor = rainColor
             this.activeWindDir = windDir
             this.activeLightningColor = lightningColor
+            this.activeFlashColor = flashColor
             invalidate()
         }
 
@@ -1162,7 +1147,7 @@ class StormSettingsFragment : Fragment() {
                 }
 
                 R.id.spinnerWindDirection -> {
-                    paint.color = Color.parseColor("#8A2BE2")
+                    paint.color = Color.parseColor("#B388FF")
                     paint.strokeWidth = 2.dpToPx().toFloat()
                     paint.style = Paint.Style.STROKE
                     paint.strokeCap = Paint.Cap.ROUND
@@ -1182,7 +1167,7 @@ class StormSettingsFragment : Fragment() {
                 }
 
                 R.id.spinnerWindIntensity -> {
-                    paint.color = Color.parseColor("#8A2BE2")
+                    paint.color = Color.parseColor("#B388FF")
                     paint.strokeWidth = 2.dpToPx().toFloat()
                     paint.style = Paint.Style.STROKE
                     paint.strokeCap = Paint.Cap.ROUND
@@ -1366,7 +1351,7 @@ class StormSettingsFragment : Fragment() {
                 }
 
                 R.id.spinnerWindLinesIntensity -> {
-                    val lineColor = Color.parseColor("#8A2BE2")
+                    val lineColor = Color.parseColor("#B388FF")
                     paint.style = Paint.Style.STROKE
                     paint.strokeCap = Paint.Cap.ROUND
                     if (optionIndex == 0) {
@@ -1413,6 +1398,66 @@ class StormSettingsFragment : Fragment() {
                     canvas.drawCircle(w * 0.5f, h * 0.55f, r, paint)
                     paint.color = adjustAlpha(Color.WHITE, 0.8f)
                     canvas.drawCircle(w * 0.5f - r * 0.3f, h * 0.55f - r * 0.3f, (r * 0.25f).coerceAtLeast(1.dpToPx().toFloat()), paint)
+                }
+
+                R.id.spinnerLightningFrequency -> {
+                    // More bolts: they fall more often
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 1.5f.dpToPx()
+                    paint.strokeJoin = Paint.Join.ROUND
+                    paint.strokeCap = Paint.Cap.ROUND
+                    paint.color = activeLightningColor
+                    val count = optionIndex + 1
+                    val step = w / (count + 1)
+                    for (i in 1..count) {
+                        val x = step * i
+                        val top = if (i % 2 == 1) h * 0.18f else h * 0.32f
+                        path.reset()
+                        path.moveTo(x + w * 0.03f, top)
+                        path.lineTo(x - w * 0.05f, top + h * 0.24f)
+                        path.lineTo(x + w * 0.05f, top + h * 0.24f)
+                        path.lineTo(x - w * 0.03f, top + h * 0.5f)
+                        canvas.drawPath(path, paint)
+                    }
+                }
+
+                R.id.spinnerCloudFlashFrequency -> {
+                    // A lit cloud, with one light per step
+                    paint.style = Paint.Style.FILL
+                    paint.shader = RadialGradient(
+                        w * 0.5f, h * 0.38f, w * 0.48f,
+                        adjustAlpha(activeFlashColor, 0.25f + 0.15f * optionIndex), adjustAlpha(activeFlashColor, 0f),
+                        Shader.TileMode.CLAMP
+                    )
+                    canvas.drawCircle(w * 0.5f, h * 0.38f, w * 0.48f, paint)
+                    paint.shader = null
+                    canvas.save()
+                    canvas.translate(0f, h * 0.38f - h / 2f - 3.dpToPx())
+                    drawCloudShapeCentered(canvas, w, h)
+                    canvas.restore()
+                    paint.color = activeFlashColor
+                    val count = optionIndex + 1
+                    val gap = 7.dpToPx().toFloat()
+                    for (i in 0 until count) {
+                        canvas.drawCircle(w * 0.5f + (i - (count - 1) / 2f) * gap, h * 0.8f, 2.dpToPx().toFloat(), paint)
+                    }
+                }
+
+                R.id.spinnerFrameRate -> {
+                    // A gauge: high for the smooth option, low for the saver
+                    val r = w * 0.32f
+                    val cy = h * 0.58f
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 2.dpToPx().toFloat()
+                    paint.strokeCap = Paint.Cap.ROUND
+                    paint.color = ContextCompat.getColor(context, R.color.settings_text_secondary)
+                    canvas.drawArc(w * 0.5f - r, cy - r, w * 0.5f + r, cy + r, 160f, 220f, false, paint)
+                    paint.color = ContextCompat.getColor(context, R.color.settings_accent)
+                    val angle = Math.toRadians(if (offeredFps().getOrElse(optionIndex) { 30 } > 30) -40.0 else -140.0)
+                    canvas.drawLine(
+                        w * 0.5f, cy,
+                        w * 0.5f + r * 0.7f * Math.cos(angle).toFloat(), cy + r * 0.7f * Math.sin(angle).toFloat(), paint
+                    )
                 }
 
                 R.id.spinnerLightningDuration -> {
@@ -1580,15 +1625,19 @@ class StormSettingsFragment : Fragment() {
             paint.color = ContextCompat.getColor(context, R.color.settings_text_secondary)
             paint.style = Paint.Style.FILL
             
-            val random = java.util.Random(count * 100L)
-            for (i in 0 until count.coerceAtMost(6)) {
-                val cx = w * 0.2f + random.nextFloat() * w * 0.6f
-                val cy = h * 0.25f + random.nextFloat() * h * 0.5f
-                val r = 5.dpToPx().toFloat() + random.nextFloat() * 4.dpToPx()
+            // Spread in staggered rows, smaller when there are more, so each count looks different
+            val columns = if (count <= 2) 1 else 2
+            val rows = (count + columns - 1) / columns
+            val r = (h / (rows * 2.6f)).coerceAtMost(w / (columns * 3.9f))
+            for (i in 0 until count) {
+                val row = i / columns
+                val shift = if (columns == 1) 0f else if (row % 2 == 0) -0.02f else 0.02f
+                val cx = w * ((i % columns + 0.5f) / columns + shift)
+                val cy = h * (row + 0.5f) / rows
                 canvas.drawCircle(cx, cy, r, paint)
-                canvas.drawCircle(cx - r * 0.6f, cy + r * 0.2f, r * 0.7f, paint)
-                canvas.drawCircle(cx + r * 0.6f, cy + r * 0.2f, r * 0.7f, paint)
-                canvas.drawRect(cx - r * 0.6f, cy + r * 0.2f, cx + r * 0.6f, cy + r * 0.9f, paint)
+                canvas.drawCircle(cx - r * 0.8f, cy + r * 0.25f, r * 0.7f, paint)
+                canvas.drawCircle(cx + r * 0.8f, cy + r * 0.25f, r * 0.7f, paint)
+                canvas.drawRect(cx - r * 0.8f, cy + r * 0.25f, cx + r * 0.8f, cy + r * 0.95f, paint)
             }
         }
 

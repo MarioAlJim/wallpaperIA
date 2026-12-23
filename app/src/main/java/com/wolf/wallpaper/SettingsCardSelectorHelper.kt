@@ -1,330 +1,158 @@
 package com.wolf.wallpaper
 
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Typeface
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import com.google.android.material.card.MaterialCardView
 
 /**
- * Shared builder for configuration selectors.
- * Replaces repetitive horizontal card carousels with a clean, interactive Material 3 row card
- * that triggers a dynamic Modal Bottom Sheet with live real-time preview feedback.
+ * Shared builder for settings selectors: every option is a visible card with a small preview above
+ * its name, in one row (up to 4 options) or in a grid, so choosing takes a single tap.
  */
 object SettingsCardSelectorHelper {
 
+    /** Handle to the cards built into one container: re-binds them without recreating any view. */
+    class Selector internal constructor(
+        internal val options: List<String>,
+        val previews: List<View>,
+        private val highlight: (Int) -> Unit,
+        internal var onSelected: (Int) -> Unit
+    ) {
+        internal fun select(index: Int) = highlight(index)
+    }
+
     /**
-     * Clears [container] and populates it with an interactive Material 3 row card displaying
-     * the currently selected option, a mini-preview badge (if [previewFactory] is provided),
-     * and a forward chevron. Tapping the card opens a dynamic [SettingsBottomSheetHelper] modal
-     * with live interactive preview and reactive real-time updates.
+     * Fills [container] with one card per entry in [options]. The settings refresh after every
+     * change, so when it already holds cards for the same options they are reused: only the
+     * selection and [onSelected] are re-bound.
+     *
+     * @param widePreview the preview takes the whole width of the card (pictures)
      */
     fun populate(
         context: Context,
         container: LinearLayout,
         options: Array<String>,
         selectedIndex: Int,
-        previewFactory: ((optionIndex: Int) -> View?)? = null,
-        previewFrameBackgroundRes: Int = 0,
-        title: String? = null,
-        subtitle: String? = null,
+        widePreview: Boolean = false,
+        previewFactory: (optionIndex: Int) -> View,
         onSelected: (optionIndex: Int) -> Unit
-    ) {
+    ): Selector {
+        val selected = selectedIndex.coerceIn(0, (options.size - 1).coerceAtLeast(0))
+        (container.getTag(R.id.tag_card_selector) as? Selector)?.let { existing ->
+            if (existing.options == options.asList()) {
+                existing.onSelected = onSelected
+                existing.select(selected)
+                return existing
+            }
+        }
+
         container.removeAllViews()
-        var currentSelected = selectedIndex.coerceIn(0, (options.size - 1).coerceAtLeast(0))
+        container.orientation = LinearLayout.VERTICAL
 
         val density = context.resources.displayMetrics.density
         fun Int.px() = Math.round(this * density)
+        fun color(id: Int) = ContextCompat.getColor(context, id)
 
-        // Ensure HorizontalScrollView and container expand to 100% full width
-        (container.parent as? HorizontalScrollView)?.isFillViewport = true
-        container.orientation = LinearLayout.VERTICAL
-        container.layoutParams = (container.layoutParams ?: ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )).apply {
-            width = ViewGroup.LayoutParams.MATCH_PARENT
-        }
+        val cards = ArrayList<MaterialCardView>(options.size)
+        val titles = ArrayList<TextView>(options.size)
+        val previews = ArrayList<View>(options.size)
 
-        val settingTitle = title ?: findSettingTitle(container) ?: context.getString(R.string.picker_option_title)
-        val settingSubtitle = subtitle ?: context.getString(R.string.picker_option_subtitle)
-
-        val rowCard = MaterialCardView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                setMargins(0, 4.px(), 0, 4.px())
-            }
-            radius = 14.px().toFloat()
-            strokeWidth = 1.px()
-            strokeColor = ContextCompat.getColor(context, R.color.settings_stroke)
-            cardElevation = 0f
-            setCardBackgroundColor(ContextCompat.getColor(context, R.color.settings_card_bg_alt))
-            isClickable = true
-            isFocusable = true
-        }
-
-        val contentRow = LinearLayout(context).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
-            )
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(14.px(), 12.px(), 14.px(), 12.px())
-        }
-
-        val hasPreview = previewFactory != null
-        var previewContainer: FrameLayout? = null
-
-        if (hasPreview) {
-            previewContainer = FrameLayout(context).apply {
-                layoutParams = LinearLayout.LayoutParams(42.px(), 42.px()).apply {
-                    marginEnd = 12.px()
-                }
-                background = if (previewFrameBackgroundRes != 0) {
-                    ContextCompat.getDrawable(context, previewFrameBackgroundRes)
-                } else {
-                    GradientDrawable().apply {
-                        shape = GradientDrawable.RECTANGLE
-                        cornerRadius = 8 * density
-                        setColor(ContextCompat.getColor(context, R.color.settings_card_bg_alt2))
-                        setStroke(1.px(), ContextCompat.getColor(context, R.color.settings_chip_bg_inactive))
-                    }
-                }
-                clipToOutline = true
-            }
-
-            previewFactory?.invoke(currentSelected)?.let { preview ->
-                (preview.parent as? ViewGroup)?.removeView(preview)
-                previewContainer.addView(
-                    preview,
-                    FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT
-                    )
+        fun highlight(index: Int) {
+            cards.forEachIndexed { i, card ->
+                val active = i == index
+                card.isSelected = active
+                card.strokeWidth = if (active) 2.px() else 1.px()
+                card.strokeColor = color(if (active) R.color.settings_accent_text else R.color.settings_stroke)
+                card.setCardBackgroundColor(
+                    color(if (active) R.color.settings_chip_bg_active else R.color.settings_card_bg_alt)
+                )
+                titles[i].setTextColor(
+                    color(if (active) R.color.settings_accent_text else R.color.settings_text_primary)
                 )
             }
-            contentRow.addView(previewContainer)
         }
 
-        val textColumn = LinearLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            orientation = LinearLayout.VERTICAL
-        }
+        val selector = Selector(options.toList(), previews, ::highlight, onSelected)
 
-        val valueTextView = TextView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            text = options.getOrNull(currentSelected) ?: ""
-            setTextColor(ContextCompat.getColor(context, R.color.settings_text_primary))
-            textSize = 15f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-        }
-
-        val hintTextView = TextView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 2.px()
+        fun createCard(i: Int): MaterialCardView {
+            val preview = previewFactory(i)
+            val frame = FrameLayout(context).apply {
+                setBackgroundResource(R.drawable.mini_screen_bg)
+                clipToOutline = true
+                addView(preview, FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+                ))
             }
-            text = context.getString(R.string.picker_tap_to_change)
-            setTextColor(ContextCompat.getColor(context, R.color.settings_text_secondary))
-            textSize = 12f
-        }
-
-        textColumn.addView(valueTextView)
-        textColumn.addView(hintTextView)
-        contentRow.addView(textColumn)
-
-        val chevron = ImageView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(22.px(), 22.px())
-            setImageResource(R.drawable.ic_arrow_forward)
-            imageTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(context, R.color.settings_text_secondary)
-            )
-        }
-        contentRow.addView(chevron)
-
-        rowCard.addView(contentRow)
-        container.addView(rowCard)
-
-        fun updateCardDisplay(index: Int) {
-            currentSelected = index.coerceIn(0, (options.size - 1).coerceAtLeast(0))
-            valueTextView.text = options.getOrNull(currentSelected) ?: ""
-            if (hasPreview && previewContainer != null) {
-                previewContainer.removeAllViews()
-                previewFactory?.invoke(currentSelected)?.let { preview ->
-                    (preview.parent as? ViewGroup)?.removeView(preview)
-                    previewContainer.addView(
-                        preview,
-                        FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.MATCH_PARENT
-                        )
-                    )
+            val title = TextView(context).apply {
+                text = options[i]
+                textSize = 12f
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER
+                setTypeface(null, Typeface.BOLD)
+            }
+            val content = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(6.px(), 8.px(), 6.px(), 8.px())
+                addView(frame, LinearLayout.LayoutParams(
+                    if (widePreview) LinearLayout.LayoutParams.MATCH_PARENT else 44.px(),
+                    if (widePreview) 72.px() else 48.px()
+                ))
+                addView(title, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = 6.px() })
+            }
+            val card = MaterialCardView(context).apply {
+                radius = 12.px().toFloat()
+                cardElevation = 0f
+                isClickable = true
+                isFocusable = true
+                addView(content)
+                setOnClickListener {
+                    highlight(i)
+                    selector.onSelected(i)
                 }
             }
+            cards.add(card)
+            titles.add(title)
+            previews.add(preview)
+            return card
         }
 
-        rowCard.setOnClickListener {
-            SettingsBottomSheetHelper.showDynamicOptionPickerSheet(
-                context = context,
-                title = settingTitle,
-                subtitle = settingSubtitle,
-                options = options,
-                selectedIndex = currentSelected,
-                previewFactory = previewFactory
-            ) { selectedIdx ->
-                updateCardDisplay(selectedIdx)
-                onSelected(selectedIdx)
-            }
+        val columns = when {
+            options.size <= 4 -> options.size.coerceAtLeast(1)
+            options.size in 7..8 -> 4
+            else -> 3
         }
-    }
+        for (rowStart in options.indices step columns) {
+            val row = LinearLayout(context)
+            for (column in 0 until columns) {
+                val i = rowStart + column
+                // An empty view keeps the cards of the last row as wide as the others
+                val cell = if (i < options.size) createCard(i) else View(context)
+                row.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (column > 0) marginStart = 6.px()
+                })
+            }
+            container.addView(row, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { if (rowStart > 0) topMargin = 6.px() })
+        }
 
-    /**
-     * Inspects the view hierarchy preceding [container] to discover the setting title label.
-     */
-    fun findSettingTitle(container: View): String? {
-        var current: View = container
-        while (current.parent is View) {
-            val parent = current.parent as ViewGroup
-            val idx = parent.indexOfChild(current)
-            if (idx > 0) {
-                val prev = parent.getChildAt(idx - 1)
-                val title = extractTitleFromView(prev)
-                if (!title.isNullOrBlank()) {
-                    return title
-                }
-            }
-            if (parent is HorizontalScrollView) {
-                current = parent
-            } else {
-                break
-            }
-        }
-        return null
-    }
-
-    private fun extractTitleFromView(view: View): String? {
-        if (view is TextView && view.text.isNotBlank()) {
-            return view.text.toString()
-        }
-        if (view is ViewGroup) {
-            for (i in 0 until view.childCount) {
-                val child = view.getChildAt(i)
-                val text = extractTitleFromView(child)
-                if (!text.isNullOrBlank()) {
-                    return text
-                }
-            }
-        }
-        return null
+        container.setTag(R.id.tag_card_selector, selector)
+        highlight(selected)
+        return selector
     }
 
     /** Index into [values] whose entry is numerically closest to [current] (ties favor the lower index). */
     fun closestValueIndex(values: IntArray, current: Int): Int =
         values.indices.minByOrNull { kotlin.math.abs(values[it] - current) } ?: 0
-
-    /** Locks or unlocks the selector container and all its child cards with dimmed visual feedback. */
-    fun setLocked(container: ViewGroup, locked: Boolean) {
-        container.isEnabled = !locked
-        container.alpha = if (locked) 0.38f else 1.0f
-        for (i in 0 until container.childCount) {
-            val child = container.getChildAt(i)
-            child.isEnabled = !locked
-            if (child is ViewGroup) {
-                for (j in 0 until child.childCount) {
-                    child.getChildAt(j).isEnabled = !locked
-                }
-            }
-        }
-    }
-
-    /** Creates an ImageView preview for selector cards with padding and optional tint. */
-    fun previewIcon(
-        context: Context,
-        @DrawableRes resId: Int,
-        tintColorHex: String? = null,
-        rotationDegrees: Float = 0f
-    ): ImageView {
-        val density = context.resources.displayMetrics.density
-        return ImageView(context).apply {
-            setImageResource(resId)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            val pad = Math.round(8 * density)
-            setPadding(pad, pad, pad, pad)
-            imageTintList = ColorStateList.valueOf(
-                if (tintColorHex != null) {
-                    Color.parseColor(tintColorHex)
-                } else {
-                    ContextCompat.getColor(context, R.color.settings_text_primary)
-                }
-            )
-            rotation = rotationDegrees
-        }
-    }
-
-    /** Creates a TextView text/symbol preview badge for selector cards. */
-    fun previewTextBadge(
-        context: Context,
-        text: String,
-        textColorHex: String = "#FFFFFF",
-        textSizeSp: Float = 16f
-    ): TextView {
-        return TextView(context).apply {
-            this.text = text
-            setTextColor(Color.parseColor(textColorHex))
-            textSize = textSizeSp
-            gravity = Gravity.CENTER
-            setTypeface(null, android.graphics.Typeface.BOLD)
-        }
-    }
-
-    /**
-     * Builds a 2-option selector ("Activado" / "Desactivado").
-     */
-    fun populateOnOff(
-        context: Context,
-        container: LinearLayout,
-        isEnabled: Boolean,
-        onIconRes: Int = R.drawable.ic_check,
-        onIconTint: String = "#4CAF50",
-        onSelected: (enabled: Boolean) -> Unit
-    ) {
-        val options = arrayOf(
-            context.getString(R.string.touch_interaction_enabled),
-            context.getString(R.string.touch_interaction_disabled)
-        )
-        val initialIndex = if (isEnabled) 0 else 1
-        populate(
-            context,
-            container,
-            options,
-            initialIndex,
-            previewFactory = { index ->
-                if (index == 0) {
-                    previewIcon(context, onIconRes, onIconTint)
-                } else {
-                    previewIcon(context, R.drawable.ic_cancel, "#888888")
-                }
-            }
-        ) { selectedIndex ->
-            onSelected(selectedIndex == 0)
-        }
-    }
 }

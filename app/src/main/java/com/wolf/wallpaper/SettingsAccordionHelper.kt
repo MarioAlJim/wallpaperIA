@@ -61,7 +61,12 @@ object SettingsAccordionHelper {
     private fun setExpanded(entry: AccordionEntry, expand: Boolean) {
         val parentViewGroup = entry.content.parent as? ViewGroup
         if (parentViewGroup != null) {
-            TransitionManager.beginDelayedTransition(parentViewGroup, AutoTransition().apply { duration = 250 })
+            // The content fades as one block: tracking each of its cards makes the opening stutter
+            val transition = AutoTransition().apply {
+                duration = 250
+                excludeChildren(entry.content, true)
+            }
+            TransitionManager.beginDelayedTransition(parentViewGroup, transition)
         }
         entry.content.visibility = if (expand) View.VISIBLE else View.GONE
         entry.divider?.visibility = if (expand) View.VISIBLE else View.GONE

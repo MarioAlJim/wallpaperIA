@@ -26,7 +26,6 @@
     <string name="rain_speed_label">Velocidad de la lluvia</string>
     <string name="settings_title">Ajustes del fondo animado</string>
     <string name="settings_title_storm">Ajustes de la tormenta</string>
-    <string name="storm_5_nubes">5 nubes</string>
     <string name="storm_activa_o_desactiva_los_destellos_y">Las nubes se iluminan por dentro de vez en cuando.</string>
     <string name="storm_activa_o_desactiva_los_destellos_y_1">Toda la pantalla se ilumina cuando cae un rayo.</string>
     <string name="storm_ajusta_el_dimetro_del_efecto_lente">Qué tan grandes son las gotas que quedan sobre el cristal.</string>
@@ -295,8 +294,6 @@
     <string name="help_background_desc">Lo que se ve detrás de la tormenta: solo nubes, un paisaje o una foto tuya.</string>
     <string name="picker_color_subtitle">Elige un color y mira cómo queda</string>
     <string name="picker_option_subtitle">Elige una opción y mira cómo queda</string>
-    <string name="picker_option_title">Elegir opción</string>
-    <string name="picker_tap_to_change">Toca para cambiar</string>
     <string name="tutorial_skip">Saltar tutorial</string>
     <string name="tutorial_step_counter">Paso %1$d de %2$d</string>
     <string name="tutorial_next">Siguiente</string>

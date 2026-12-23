@@ -129,36 +129,16 @@
                             android:textColor="@color/settings_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
-                        <TextView
-                            android:id="@+id/textViewCloudDensityValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/storm_5_nubes"
-                            android:textColor="@color/settings_text_secondary"
-                            android:textSize="14sp"
-                            android:layout_alignParentEnd="true" />
                     </RelativeLayout>
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerCloudDensity"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="4dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerCloudDensity"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="4dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -178,26 +158,14 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp" />
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerWindIntensity"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="12dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerWindIntensity"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="12dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -217,26 +185,14 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp" />
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerWindDirection"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="12dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerWindDirection"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="12dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:id="@+id/tvWindDirectionLocked"
@@ -351,35 +307,15 @@
                                 android:textColor="@color/settings_text_primary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
-                            <TextView
-                                android:id="@+id/textViewWindLinesIntensityValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="50%"
-                                android:textColor="@color/settings_text_secondary"
-                                android:textSize="14sp"
-                                android:layout_alignParentEnd="true" />
                         </RelativeLayout>
-                        <HorizontalScrollView
+                        <LinearLayout
+                            android:id="@+id/spinnerWindLinesIntensity"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:scrollbars="none"
-                            android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                            android:layout_marginBottom="4dp">
-                            <LinearLayout
-                                android:id="@+id/spinnerWindLinesIntensity"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:paddingBottom="8dp"
-                                android:paddingTop="4dp" />
-                        </HorizontalScrollView>
+                            android:layout_marginBottom="4dp"
+                            android:orientation="vertical"
+                            android:paddingBottom="8dp"
+                            android:paddingTop="4dp" />
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -402,36 +338,16 @@
                             android:textColor="@color/settings_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
-                        <TextView
-                            android:id="@+id/textViewCloudDynamicsSpeedValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="100%"
-                            android:textColor="@color/settings_text_secondary"
-                            android:textSize="14sp"
-                            android:layout_alignParentEnd="true" />
                     </RelativeLayout>
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerCloudDynamicsSpeed"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="4dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerCloudDynamicsSpeed"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="4dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -567,26 +483,14 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp" />
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerRainIntensity"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="12dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerRainIntensity"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="12dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -606,26 +510,14 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp" />
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerRainSpeed"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="12dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerRainSpeed"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="12dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -737,26 +629,14 @@
                         android:layout_marginTop="16dp"
                         android:layout_marginBottom="6dp" />
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerRainSpawnMode"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="12dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerRainSpawnMode"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="12dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -866,35 +746,15 @@
                                 android:textColor="@color/settings_text_primary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
-                            <TextView
-                                android:id="@+id/textViewScreenDropletsSizeValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="100%"
-                                android:textColor="@color/settings_text_secondary"
-                                android:textSize="14sp"
-                                android:layout_alignParentEnd="true" />
                         </RelativeLayout>
-                        <HorizontalScrollView
+                        <LinearLayout
+                            android:id="@+id/spinnerScreenDropletsSize"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:scrollbars="none"
-                            android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                            android:layout_marginBottom="4dp">
-                            <LinearLayout
-                                android:id="@+id/spinnerScreenDropletsSize"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:paddingBottom="8dp"
-                                android:paddingTop="4dp" />
-                        </HorizontalScrollView>
+                            android:layout_marginBottom="4dp"
+                            android:orientation="vertical"
+                            android:paddingBottom="8dp"
+                            android:paddingTop="4dp" />
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -1032,36 +892,16 @@
                             android:textColor="@color/settings_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
-                        <TextView
-                            android:id="@+id/textViewLightningFrequencyValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="50%"
-                            android:textColor="@color/settings_text_secondary"
-                            android:textSize="14sp"
-                            android:layout_alignParentEnd="true" />
                     </RelativeLayout>
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerLightningFrequency"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="4dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerLightningFrequency"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="4dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -1174,26 +1014,14 @@
                         android:layout_marginTop="16dp"
                         android:layout_marginBottom="6dp" />
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerLightningSpawnMode"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="12dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerLightningSpawnMode"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="12dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -1215,36 +1043,16 @@
                             android:textColor="@color/settings_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
-                        <TextView
-                            android:id="@+id/textViewLightningDurationValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="50%"
-                            android:textColor="@color/settings_text_secondary"
-                            android:textSize="14sp"
-                            android:layout_alignParentEnd="true" />
                     </RelativeLayout>
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerLightningDuration"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="4dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerLightningDuration"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="4dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -1267,36 +1075,16 @@
                             android:textColor="@color/settings_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
-                        <TextView
-                            android:id="@+id/textViewCloudFlashFrequencyValue"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="50%"
-                            android:textColor="@color/settings_text_secondary"
-                            android:textSize="14sp"
-                            android:layout_alignParentEnd="true" />
                     </RelativeLayout>
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerCloudFlashFrequency"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="4dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerCloudFlashFrequency"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="4dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -1732,26 +1520,14 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp" />
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/spinnerBackgroundMode"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none"
-                        android:requiresFadingEdge="horizontal"
-                        android:layout_marginStart="-8dp"
-                        android:layout_marginEnd="-8dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:clipToPadding="false"
-                        android:fadingEdgeLength="32dp"
-                        android:layout_marginBottom="12dp">
-                        <LinearLayout
-                            android:id="@+id/spinnerBackgroundMode"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:paddingBottom="8dp"
-                            android:paddingTop="4dp" />
-                    </HorizontalScrollView>
+                        android:layout_marginBottom="12dp"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:paddingTop="4dp" />
 
                     <!-- Custom Gallery Selector Button -->
                     <com.google.android.material.button.MaterialButton
