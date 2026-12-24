@@ -703,15 +703,12 @@ class StormSettingsFragment : Fragment() {
     }
 
     private fun updateCustomBackgroundViewsVisibility(parent: View, position: Int) {
-        val btnSelect = parent.findViewById<View>(R.id.btnSelectCustomBg)
-        val container = parent.findViewById<View>(R.id.tvCustomBgStatus)
-        if (position == 8) {
-            btnSelect?.visibility = View.VISIBLE
-            container?.visibility = View.VISIBLE
-        } else {
-            btnSelect?.visibility = View.GONE
-            container?.visibility = View.GONE
-        }
+        val isCustom = position == CUSTOM_BACKGROUND_INDEX
+        val hasPhoto = File(requireContext().filesDir, "custom_background.png").exists()
+        parent.findViewById<View>(R.id.btnSelectCustomBg)?.visibility = if (isCustom) View.VISIBLE else View.GONE
+        // Only while there is no photo yet
+        parent.findViewById<View>(R.id.tvCustomBgStatus)?.visibility =
+            if (isCustom && !hasPhoto) View.VISIBLE else View.GONE
     }
 
     private fun updateSummaries(parent: View) {
