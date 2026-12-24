@@ -123,6 +123,12 @@
         <item>Picos y pinos</item>
         <item>Acantilado</item>
         <item>Imagen de la galería</item>
+        <item>Ciudad</item>
+        <item>Mar abierto</item>
+        <item>Faro</item>
+        <item>Dunas</item>
+        <item>Volcán</item>
+        <item>Cumbres nevadas</item>
     </string-array>
     <string-array name="cloud_dynamics_options">
         <item>Estático</item>

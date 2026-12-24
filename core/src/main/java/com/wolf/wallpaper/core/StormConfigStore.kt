@@ -32,7 +32,7 @@ internal class StormConfigStore(prefs: SharedPreferences) : CachedPrefStore(pref
     fun setLightningDuration(duration: Int) { putInt(ConfigManager.KEY_LIGHTNING_DURATION, duration.coerceIn(0, 100)) }
 
     fun getBackgroundIndex(): Int = cachedInt(ConfigManager.KEY_BACKGROUND_INDEX, ConfigManager.DEFAULT_BACKGROUND_INDEX)
-    fun setBackgroundIndex(index: Int) { putInt(ConfigManager.KEY_BACKGROUND_INDEX, index.coerceIn(0, 8)) }
+    fun setBackgroundIndex(index: Int) { putInt(ConfigManager.KEY_BACKGROUND_INDEX, index.coerceIn(0, Backgrounds.LAST_INDEX)) }
 
     fun getCloudFlashFrequency(): Int = cachedInt(ConfigManager.KEY_CLOUD_FLASH_FREQUENCY, ConfigManager.DEFAULT_CLOUD_FLASH_FREQUENCY)
     fun setCloudFlashFrequency(frequency: Int) { putInt(ConfigManager.KEY_CLOUD_FLASH_FREQUENCY, frequency.coerceIn(0, 100)) }

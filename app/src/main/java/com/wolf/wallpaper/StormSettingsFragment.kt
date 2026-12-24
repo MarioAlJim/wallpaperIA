@@ -36,6 +36,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.wolf.wallpaper.core.Backgrounds
 import com.wolf.wallpaper.core.ConfigManager
 import com.wolf.wallpaper.core.CustomColor
 import com.wolf.wallpaper.core.DevicePerformance
@@ -180,22 +181,27 @@ class StormSettingsFragment : Fragment() {
 
     private fun bindBackgroundMode(view: View) {
         val container = view.findViewById<LinearLayout>(R.id.spinnerBackgroundMode) ?: return
+        val names = resources.getStringArray(R.array.background_modes)
+        val order = Backgrounds.PICKER_ORDER
         val selector = SettingsCardSelectorHelper.populate(
             context = requireContext(),
             container = container,
-            options = resources.getStringArray(R.array.background_modes),
-            selectedIndex = configManager.getBackgroundIndex(),
+            options = order.map { names[it] }.toTypedArray(),
+            selectedIndex = order.indexOf(configManager.getBackgroundIndex()),
             widePreview = true,
-            previewFactory = { index ->
-                ImageView(requireContext()).also { if (index != CUSTOM_BACKGROUND_INDEX) loadBackgroundPreview(it, index) }
+            previewFactory = { position ->
+                val index = order[position]
+                ImageView(requireContext()).also { if (index != Backgrounds.CUSTOM_PHOTO) loadBackgroundPreview(it, index) }
             }
         ) { position ->
-            configManager.setBackgroundIndex(position)
-            updateCustomBackgroundViewsVisibility(view, position)
+            val index = order[position]
+            configManager.setBackgroundIndex(index)
+            updateCustomBackgroundViewsVisibility(view, index)
             updateSummaries(view)
         }
         // The photo can change while its card stays the same
-        (selector.previews[CUSTOM_BACKGROUND_INDEX] as ImageView).let { loadBackgroundPreview(it, CUSTOM_BACKGROUND_INDEX) }
+        (selector.previews[order.indexOf(Backgrounds.CUSTOM_PHOTO)] as ImageView)
+            .let { loadBackgroundPreview(it, Backgrounds.CUSTOM_PHOTO) }
     }
 
     private fun offeredFps(): List<Int> = ConfigManager.FPS_OPTIONS.filter { it <= DevicePerformance.spec.maxFps }
@@ -441,18 +447,13 @@ class StormSettingsFragment : Fragment() {
     private fun loadBackgroundPreview(preview: ImageView, optionIndex: Int) {
         val appContext = requireContext().applicationContext
         val photo = File(appContext.filesDir, "custom_background.png")
-        if (optionIndex == CUSTOM_BACKGROUND_INDEX && !photo.exists()) {
+        if (optionIndex == Backgrounds.CUSTOM_PHOTO && !photo.exists()) {
             preview.scaleType = ImageView.ScaleType.CENTER
             preview.setImageResource(R.drawable.ic_background)
             return
         }
-        val path = when (optionIndex) {
-            0 -> "background/cloud_bg_01.jpg"
-            1 -> "background/background.jpg"
-            CUSTOM_BACKGROUND_INDEX -> photo.absolutePath
-            else -> "background/background_0$optionIndex.webp"
-        }
-        val cacheKey = if (optionIndex == CUSTOM_BACKGROUND_INDEX) "${path}_${photo.lastModified()}" else path
+        val path = Backgrounds.assetPath(optionIndex) ?: photo.absolutePath
+        val cacheKey = if (optionIndex == Backgrounds.CUSTOM_PHOTO) "${path}_${photo.lastModified()}" else path
         fun show(bitmap: Bitmap) {
             preview.scaleType = ImageView.ScaleType.CENTER_CROP
             preview.setImageBitmap(bitmap)
@@ -684,9 +685,9 @@ class StormSettingsFragment : Fragment() {
                 mainHandler.post {
                     if (!isAdded) return@post
                     configManager.bumpCustomBgVersion()
-                    configManager.setBackgroundIndex(8)
+                    configManager.setBackgroundIndex(Backgrounds.CUSTOM_PHOTO)
                     view?.let {
-                        updateCustomBackgroundViewsVisibility(it, 8)
+                        updateCustomBackgroundViewsVisibility(it, Backgrounds.CUSTOM_PHOTO)
                         bindBackgroundMode(it)
                         refreshStormCardPreviews(it)
                         updateSummaries(it)
@@ -703,7 +704,7 @@ class StormSettingsFragment : Fragment() {
     }
 
     private fun updateCustomBackgroundViewsVisibility(parent: View, position: Int) {
-        val isCustom = position == CUSTOM_BACKGROUND_INDEX
+        val isCustom = position == Backgrounds.CUSTOM_PHOTO
         val hasPhoto = File(requireContext().filesDir, "custom_background.png").exists()
         parent.findViewById<View>(R.id.btnSelectCustomBg)?.visibility = if (isCustom) View.VISIBLE else View.GONE
         // Only while there is no photo yet
@@ -1082,7 +1083,6 @@ class StormSettingsFragment : Fragment() {
 
     private companion object {
         const val LOCKED_ALPHA = 0.6f
-        const val CUSTOM_BACKGROUND_INDEX = 8
 
         /** Settings that the variable storm changes by itself. */
         val STORM_VARIABLE_CONTROLS = intArrayOf(
@@ -1648,18 +1648,7 @@ class StormSettingsFragment : Fragment() {
 
         private fun getRealStormBackgroundBitmap(reqWidth: Int, reqHeight: Int): Bitmap? {
             val bgIndex = configManager.getBackgroundIndex()
-            val bgPath = when (bgIndex) {
-                0 -> "background/cloud_bg_01.jpg"
-                1 -> "background/background.jpg"
-                2 -> "background/background_02.webp"
-                3 -> "background/background_03.webp"
-                4 -> "background/background_04.webp"
-                5 -> "background/background_05.webp"
-                6 -> "background/background_06.webp"
-                7 -> "background/background_07.webp"
-                8 -> "custom"
-                else -> "background/background.jpg"
-            }
+            val bgPath = Backgrounds.assetPath(bgIndex) ?: "custom"
 
             val customFile = if (bgPath == "custom") File(requireContext().filesDir, "custom_background.png") else null
             val cacheKey = if (customFile != null) {
@@ -1673,7 +1662,7 @@ class StormSettingsFragment : Fragment() {
                 if (customFile.exists()) {
                     loadThumbnailFromAsset(requireContext(), customFile.absolutePath, reqWidth, reqHeight)
                 } else {
-                    loadThumbnailFromAsset(requireContext(), "background/background.jpg", reqWidth, reqHeight)
+                    loadThumbnailFromAsset(requireContext(), Backgrounds.FALLBACK_ASSET, reqWidth, reqHeight)
                 }
             } else {
                 loadThumbnailFromAsset(requireContext(), bgPath, reqWidth, reqHeight)

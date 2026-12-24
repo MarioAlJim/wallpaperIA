@@ -123,6 +123,12 @@
         <item>Peaks and pines</item>
         <item>Coastal cliff</item>
         <item>Gallery image</item>
+        <item>City</item>
+        <item>Open sea</item>
+        <item>Lighthouse</item>
+        <item>Dunes</item>
+        <item>Volcano</item>
+        <item>Snowy peaks</item>
     </string-array>
     <string-array name="cloud_dynamics_options">
         <item>Static</item>

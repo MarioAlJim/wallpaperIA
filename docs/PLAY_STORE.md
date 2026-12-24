@@ -52,7 +52,7 @@ Convierte tu pantalla en una tormenta viva. Nubes en capas que se desplazan con 
 • Ciclo de tormenta variable: la intensidad sube y baja sola
 
 🏔 FONDOS
-• 7 paisajes: montaña, valle, bosque, pico rocoso, lago, picos y pinos, acantilado
+• 13 paisajes: montaña, valle, bosque, pico rocoso, lago, picos y pinos, acantilado, ciudad, mar abierto, faro, dunas, volcán, cumbres nevadas
 • Modo solo nubes
 • Usa una foto de tu galería como fondo
 
@@ -96,7 +96,7 @@ Turn your screen into a living storm. Layered clouds drifting with depth, rain f
 • Variable storm cycle: intensity rises and falls on its own
 
 🏔 BACKGROUNDS
-• 7 landscapes: mountain, valley, forest, rocky peak, lake, peaks & pines, coastal cliff
+• 13 landscapes: mountain, valley, forest, rocky peak, lake, peaks & pines, coastal cliff, city, open sea, lighthouse, dunes, volcano, snowy peaks
 • Clouds-only mode
 • Use a photo from your gallery as the background
 

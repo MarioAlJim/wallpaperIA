@@ -6,6 +6,7 @@ import android.opengl.GLES30
 import android.opengl.Matrix
 import android.os.SystemClock
 import com.wolf.wallpaper.core.BackgroundLoader
+import com.wolf.wallpaper.core.Backgrounds
 import com.wolf.wallpaper.core.ColorRenderTarget
 import com.wolf.wallpaper.core.ConfigManager
 import com.wolf.wallpaper.core.CustomColor
@@ -49,7 +50,7 @@ class StormRenderer(
 
     // Clouds first and then bolts, decoded in the background and uploaded little by little
     private var imageLoader: BackgroundLoader<Bitmap>? = null
-    private val backgroundTextures = IntArray(8)
+    private val backgroundTextures = IntArray(Backgrounds.LAST_INDEX)
     private val cloudBgTextures = IntArray(3)
     private var cloudBgTexturesLoaded = false
     private var currentCloudBgIndex = 0
@@ -113,7 +114,7 @@ class StormRenderer(
 
     // Aspect ratio and scaling
     private var aspectRatio = 1.0f
-    private val backgroundAspectRatios = FloatArray(8) { 1.0f }
+    private val backgroundAspectRatios = FloatArray(Backgrounds.LAST_INDEX) { 1.0f }
 
     // Buffers for geometric drawing
     private lateinit var fullscreenQuadBuffer: FloatBuffer
@@ -1347,7 +1348,7 @@ class StormRenderer(
         // The photo is excluded from backups, so restored settings may point to a missing file:
         // fall back to the same landscape the settings preview shows.
         val result = GLRenderUtils.loadBackgroundTextureFromFile(file)
-            ?: GLRenderUtils.loadBackgroundTextureFromAsset(context, "background/background.jpg")
+            ?: GLRenderUtils.loadBackgroundTextureFromAsset(context, Backgrounds.FALLBACK_ASSET)
             ?: return
         val (textureId, aspectRatio) = result
         backgroundAspectRatios[index] = aspectRatio
@@ -1401,12 +1402,12 @@ class StormRenderer(
         val texIndex = backgroundIndex - 1
 
         // Check if custom background was updated
-        if (backgroundIndex == 8) {
+        if (backgroundIndex == Backgrounds.CUSTOM_PHOTO) {
             val currentVersion = sceneManager.configProvider.getCustomBgVersion()
-            if (backgroundTextures[7] != 0 && currentVersion != lastCustomBgVersion) {
-                val toDelete = intArrayOf(backgroundTextures[7])
+            if (backgroundTextures[texIndex] != 0 && currentVersion != lastCustomBgVersion) {
+                val toDelete = intArrayOf(backgroundTextures[texIndex])
                 GLES30.glDeleteTextures(1, toDelete, 0)
-                backgroundTextures[7] = 0
+                backgroundTextures[texIndex] = 0
             }
             lastCustomBgVersion = currentVersion
         }
@@ -1423,15 +1424,11 @@ class StormRenderer(
 
         if (backgroundTextures[texIndex] != 0) return
 
-        when (backgroundIndex) {
-            1 -> loadBackgroundTexture(context, 0, "background/background.jpg")
-            2 -> loadBackgroundTexture(context, 1, "background/background_02.webp")
-            3 -> loadBackgroundTexture(context, 2, "background/background_03.webp")
-            4 -> loadBackgroundTexture(context, 3, "background/background_04.webp")
-            5 -> loadBackgroundTexture(context, 4, "background/background_05.webp")
-            6 -> loadBackgroundTexture(context, 5, "background/background_06.webp")
-            7 -> loadBackgroundTexture(context, 6, "background/background_07.webp")
-            8 -> loadCustomBackgroundTexture(context, 7)
+        val assetPath = Backgrounds.assetPath(backgroundIndex)
+        if (assetPath != null) {
+            loadBackgroundTexture(context, texIndex, assetPath)
+        } else {
+            loadCustomBackgroundTexture(context, texIndex)
         }
         if (backgroundTextures[texIndex] != 0) {
             hasLoadedLandscapeBackground = true
@@ -1455,7 +1452,7 @@ class StormRenderer(
                 freeCloudBgTextures()
             }
             val texIndex = backgroundIndex - 1
-            if (backgroundTextures[texIndex] == 0 || (backgroundIndex == 8 && sceneManager.configProvider.getCustomBgVersion() != lastCustomBgVersion)) {
+            if (backgroundTextures[texIndex] == 0 || (backgroundIndex == Backgrounds.CUSTOM_PHOTO && sceneManager.configProvider.getCustomBgVersion() != lastCustomBgVersion)) {
                 loadBackgroundByIndex(backgroundIndex)
             }
         }
